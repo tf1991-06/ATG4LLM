@@ -1,0 +1,2 @@
+-r ../experiment/requirements.txt
+duckdb==1.4.3

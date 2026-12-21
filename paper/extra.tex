@@ -25,3 +25,38 @@ Groups & Log & Prod & Log & Prod & Log & Prod & Log & Prod\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Sensitivity to the protection sample}
+\label{app:passages}
+
+In Section~\ref{sec:followup}, the protection term uses 32 Wikipedia
+passages and eight news passages from each of four classes. For each
+of five random seeds (64125 through 64129), we sampled 24 of those
+Wikipedia passages and six news passages per class without replacement.
+We recomputed the weights within each subsample and kept $t=.435$.
+Table~\ref{tab:sampling} shows every draw. The intervals describe the
+uncertainty from sampling evaluation text conditional on each fitted
+pair. Overlap between the protection sets and reuse of the same
+evaluation panel preclude treating the rows as independent replications.
+
+\begin{table}[htbp]
+\centering
+\caption{Passage weighting on the second panel. Each pair lists
+the log participation rule followed by the product. The first row
+uses all 64 passages. The five subsamples each use 48.}
+\label{tab:sampling}
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Sample & Train / 256 & Dev / 128 & SST / 872 & $\Delta$NLL [95\% interval]\\
+\midrule
+Full & 226/226 & 111/111 & 758/755 & $-.00078\;[-.00138,-.00018]$\\
+1 & 225/225 & 112/111 & 760/761 & $-.00218\;[-.00298,-.00145]$\\
+2 & 225/223 & 110/110 & 761/759 & $-.00162\;[-.00242,-.00089]$\\
+3 & 225/225 & 111/112 & 765/758 & $-.00092\;[-.00142,-.00043]$\\
+4 & 226/226 & 110/110 & 763/762 & $+.00044\;[-.00016,+.00101]$\\
+5 & 225/224 & 110/110 & 763/765 & $+.00029\;[-.00067,+.00121]$\\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,181 @@
+\section{Can geometry help when the selected columns stay fixed?}
+\label{sec:followup}
+
+At 0.8B, removing the half-perimeter from the four-group cost left exactly
+the same columns (Table~\ref{tab:components}). We therefore tested a use
+of geometry that can change the fit even with the columns held fixed.
+We reused the common local update $\theta_c$, training examples and
+regression targets from the original 0.8B experiment. We refitted only the
+increment to the final MLP down-projection. Each comparison uses the same
+parameterization and the same increment norm on both sides.
+
+\subsection{Three ways to apply the score}
+
+\paragraph{A. Weight the protection passages.}
+We retained the four groups chosen without a geometric cost and applied
+the 64-passage procedure from Section~\ref{sec:protection}. The control
+sets $c_i=\ell_i$ and the treatment sets $c_i=h_i\ell_i$. We repeated
+log transformation, standardization, clipping and normalization for each
+rule. The contrast measures the effect of changing the weighting rule,
+including its normalization.
+
+\paragraph{B. Penalize groups of columns.}
+We used all 28 groups and replaced the squared norm of the regression
+factor in Appendix~\ref{app:implementation} with
+$\sum_j p_j\|B_{:j}\|_2^2$. For each group we standardized $\log c_g$
+over groups to obtain $z_g$, set the penalty on each of its 128 columns
+proportional to $\exp(\operatorname{clip}(z_g,-1.5,1.5))$ and normalized
+the mean penalty to one. We compared $\ell_g$ with $h_g\ell_g$ using
+the positions predicting the sentiment word.
+
+\paragraph{C. Penalize individual columns.}
+We computed $h_j$ from each input column, the common hidden states and
+the six-class targets on 1,280 training and 988 auxiliary positions,
+with zero target rows on the latter. A nonconstant single column has
+participation ratio one. We compared uniform penalties with
+$p_j\propto\exp(3(q_j-1/2))$, where $q_j$ is the fractional rank of
+$h_j$ using midpoints of the 3,584 rank intervals. The mean penalty is
+one. The hidden-to-target distance is common to all columns, so only
+two distances affect this ordering.
+
+\paragraph{Matching and evaluation.}
+We recorded a local plan before comparing these fits on the new text
+windows. We knew the original findings. On the original grid, we maximized
+the common training count at equal scale, then minimized the development
+count gap and finally the scale. The best common count for A was below 230,
+so we used the planned fallback threshold of 205. We never used
+the 872 validation answers to choose the scale. On a subset of 32 of
+these reviews, direct greedy generation for eight conditions agreed with
+all 256 exact-match decisions from the cached calculation.
+
+For each corpus we scored 16 next tokens per window. The first panel
+used 512 windows each from AG News, WikiText-2 Raw and PTB (24,576
+targets). We took the next 512 balanced news rows after skipping 1,664.
+We reset the context at token 18 of WikiText paragraphs and used tokens
+18--34, excluding repeated prefixes. These windows cover 61 articles,
+some also used in the earlier study. We excluded the previous 512 PTB
+lines and all lines containing \unk{}. The marker \Nmark{} could remain.
+
+\begin{table}[tbp]
+\centering
+\caption{Three planned 0.8B comparisons. Each pair shows control then
+treatment. Train is common to both. Dev and SST count exact answers out
+of 128 and 872. Differences are treatment minus control, averaged equally
+across corpora. Lower NLL and higher retention $R$ are better. NLL
+intervals control for three comparisons.}
+\label{tab:weighted}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Rule & $t$ & Train & Dev & SST & $\Delta$NLL [98.33\% interval] & $\Delta R$ (pp)\\
+\midrule
+A & .435 & 226 & 111/111 & 758/755 & $-.00162\;[-.00237,-.00090]$ & $+.157$\\
+B & 1.895 & 244 & 114/114 & 771/775 & $+.02527\;[+.02325,+.02730]$ & $-.895$\\
+C & .480 & 237 & 115/113 & 770/757 & $-.01790\;[-.01938,-.01647]$ & $+1.063$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The primary outcome was the equal-corpus mean NLL difference. We used
+10,000 paired bootstrap draws, resampling articles for WikiText and
+rows for news and PTB, independently across corpora. We recomputed $R$
+within each corpus before averaging. We applied a two-sided Bonferroni
+correction to the three primary NLL contrasts. All other follow-up
+intervals are nominal 95\% intervals conditional on the fits. For SST
+we resampled reviews and required the lower bound of the difference
+to exceed $-1$ pp to rule out a loss of that size under this procedure.
+
+\subsection{A small loss reduction with passage weighting}
+
+In A, mean NLL fell from 5.41167 to 5.41004 nats per token
+(Table~\ref{tab:weighted}). Both exceed the original model's 5.39822.
+The product gained two and lost five exact SST answers, a change of
+$-0.344$ pp $[-0.917,+0.229]$. The lower bound narrowly cleared the
+margin, with just seven discordant answers. The product kept 5,239
+of 5,404 originally correct predictions versus 5,230 for the control.
+The equal-corpus change in $R$ was $+0.157$ pp $[-0.011,+0.324]$.
+The largest NLL reduction came from PTB, which supplied no protection
+passages (Table~\ref{tab:guardpanels}).
+
+\begin{table}[htbp]
+\centering
+\caption{The same fitted 0.8B passage weights on two sets of windows.
+The half-perimeter is added to the participation rule. Corpus averages
+give each corpus equal weight. The two panels reuse the fitted models.}
+\label{tab:guardpanels}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Panel & Corpus & Targets & $\Delta$NLL [95\% interval] & $\Delta R$ (pp)\\
+\midrule
+First & AG News & 8,192 & $-.00099\;[-.00186,-.00014]$ & $-.057$\\
+ & WikiText & 8,192 & $+.00012\;[-.00113,+.00137]$ & $+.410$\\
+ & PTB & 8,192 & $-.00400\;[-.00494,-.00303]$ & $+.118$\\
+ & Mean & 24,576 & $-.00162\;[-.00221,-.00102]$ & $+.157$\\
+\midrule
+Second & AG News & 8,192 & $-.00133\;[-.00217,-.00051]$ & $-.176$\\
+ & WikiText & 8,016 & $-.00022\;[-.00110,+.00063]$ & $+.133$\\
+ & Mean & 16,208 & $-.00078\;[-.00138,-.00018]$ & $-.021$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+After seeing the first panel, we fixed a second evaluation on another
+512 balanced news rows and 501 WikiText validation windows from 28
+articles, excluding all 32 articles used for protection. Without refitting,
+the mean NLL fell from 5.26566 to 5.26489, compared with 5.25495 before
+adaptation. The change in $R$ was $-0.021$ pp $[-0.233,+0.188]$.
+News loss decreased on both panels. Both WikiText intervals included zero.
+
+\paragraph{Does the assignment of weights matter?}
+We held each passage's $\ell_i$ fixed and shuffled $h_i$ within each
+source corpus, recomputing the weights. On the first panel, the actual
+pairing had lower mean NLL than 17 of 19 shuffles, including all five
+that matched both training and development counts. In a separate check
+we refitted A with five overlapping subsamples of 48 protection passages
+(24 per corpus). Three lowered mean NLL on the second panel. The only
+subsample matching both counts gave an increase of 0.00044 (Appendix~\ref{app:passages}). These
+post-hoc checks do not establish a unique role for the half-perimeter.
+
+\subsection{Other penalties and larger checkpoints}
+The group penalty in B raised NLL on all three corpora. The column
+penalty in C improved $R$ but lost 13 validation answers, a change of
+$-1.49$ pp $[-2.29,-0.69]$. Using the input-to-label distance alone
+gave 0.00098 lower NLL than C at the same scale. At the original scale
+$t=.840$, the respective mean NLL differences for A, B and C were
+$-0.00323$, $+0.00510$ and $-0.04155$. The two C fits at that scale
+differed by two training answers.
+
+An exploratory comparison on the second panel used the group penalty
+from B with $h_g$ alone versus a uniform penalty. We required identical
+training and development counts and maximized them in that order,
+breaking ties by smaller scale. At $t=1.015$ both fits matched 241
+training and 114 development answers. Mean NLL fell by 0.04703 and
+$R$ rose by 1.91 pp $[1.32,2.53]$. SST fell from 775 to 771 matches
+($-0.46$ pp $[-1.15,+0.11]$). Of 19 random permutations of the same
+group penalties, 15 had lower NLL than the geometric assignment.
+Training counts varied across permutations. A comparison against a
+uniform penalty alone can therefore overstate the evidence for geometry.
+
+\paragraph{Exploratory reanalysis of larger models.}
+We reanalyzed the stored predictions from Section~\ref{sec:extension}.
+For protection weighting, the product lowered NLL relative to $\ell_i$
+alone in five of six size--corpus pairs. The equal-weight mean difference
+was $-0.000465$. We also examined the mean positive part of token loss
+increases, $D=\avg_i\max(0,L_i(\theta)-L_i(\theta_0))$, where $L_i$
+is true-token NLL. At 9B both rules matched 481 training, 182 development
+and 831 validation answers. On the 2,048 WikiText targets in 45 articles
+also scored by the original model, $D$ fell from 0.05050 to 0.04824
+($4.48\%$). The difference was $-0.00226$ $[-0.00323,-0.00120]$.
+The corresponding news interval included zero. Neither corpus gained
+retained correct predictions at 9B.
+
+We used approximate two-sided cluster $t$ tests and Holm adjustment over
+84 original contrasts and 180 additional diagnostics. The adjusted
+$p$-value was 0.018 for the 9B WikiText $D$ comparison and 1.00 for
+the six-pair mean NLL comparison. Appendix~\ref{app:implementation} details the tests. The choice of $D$ was retrospective.
+The adjustment covers the enumerated tests only. $D$ includes positions
+where the original prediction was wrong, so its relative reduction
+cannot be interpreted as a percentage gain in retention.

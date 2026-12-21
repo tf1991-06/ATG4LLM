@@ -90,3 +90,17 @@ columns $J$ is $td\,AB_J/\|AB_J\|_F$ and is zero elsewhere. Each
 single-group pilot uses $t=0.5$. The selected four groups are refitted
 jointly before scanning $t$. The matched norm refers only to this added
 matrix, up to floating-point precision. Both arms use the same common pass.
+
+\paragraph{Exploratory tests for the larger models.}
+For a paired difference written as $\widehat\Delta=\sum_g a_g/\sum_g b_g$,
+let $a_g$ and $b_g$ be the numerator and denominator contributions
+of cluster $g$. We used the Euclidean norm of the vector of scores
+$\sqrt{G/(G-1)}(a_g-\widehat\Delta b_g)/\sum_j b_j$ as a standard error
+and $G-1$ degrees of freedom for $G$ articles or news rows. For the
+six-cell mean we first summed the scores of shared clusters across
+checkpoints, dividing by six, and used the smallest cell degrees of
+freedom. The 84 contrasts comprise 72 individual comparisons and 12
+averages. The additional 180 tests cover three protection contrasts,
+six size--corpus pairs and ten outcomes or subsets. For a single cell
+with fewer than ten changing clusters or zero estimated variance, we
+skipped the test and counted it as $p=1$ in the adjustment.

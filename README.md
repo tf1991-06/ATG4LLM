@@ -4,11 +4,24 @@
 
 Takuya Fukatsu, Proxima Technology Inc.
 
-[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [0.8B experiment](experiment/README.md) · [2B, 4B and 9B experiments](scale/README.md) · [Cross-size results](scale/reference/)
+[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [0.8B experiment](experiment/README.md) · [2B, 4B and 9B experiments](scale/README.md) · [Cross-size results](scale/reference/) · [Retention follow-up](retention/README.md)
 
 This project tests forward-only adaptation of Qwen3.5 on short, structured SST-2 answers. One supervised pass collects local statistics in every text block. A second stage ranks groups of columns in the final MLP and solves a restricted ridge problem. The model keeps its original architecture. The code uses no backpropagation.
 
 The optional group cost multiplies the half-perimeter of three normalized Gram matrices by a clipped log participation ratio. It is a heuristic inspired by [arithmetic tensor geometry](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/README.md). The original wire bound supplies no guarantee for learning or retention.
+
+## What changed in v1.2
+
+We held the selected columns fixed in Qwen3.5-0.8B and compared two ways to weight the same 64 protection passages. Adding the Gram half-perimeter to the log participation rule reduced mean next-token loss on two sets of windows. Both versions had higher loss than the unadapted model. The intervals for the share of originally correct predictions retained include zero in both panels.
+
+| Evaluation text | Targets | NLL difference, nats/token | Retention difference, pp |
+|---|---:|---:|---:|
+| AG News, WikiText and Penn Treebank | 24,576 | −0.00162 [−0.00237, −0.00090] | +0.157 [−0.011, +0.324] |
+| Additional AG News and WikiText passages | 16,208 | −0.00078 [−0.00138, −0.00018] | −0.021 [−0.233, +0.188] |
+
+The same two fits scored 226/256 on training, 111/128 on development and 758 versus 755 of 872 on validation. Both have the same final update norm. Differences average the corpus-specific changes equally. The first loss interval is Bonferroni-adjusted across three primary comparisons. Other intervals here are nominal 95% paired bootstrap intervals. These experiments reuse the common update and validation reviews.
+
+The [new experiments](retention/) include two alternative penalties, changes in protection passages and shuffled controls. The [larger-model audit](retention/audit/) reanalyzes existing predictions. Its 4.48% reduction at 9B on WikiText refers to the positive part of the loss increase, an exploratory outcome. The number of originally correct predictions retained did not change in that comparison.
 
 ## Results across model sizes
 
@@ -50,6 +63,8 @@ At the highest matched training count, the cost-penalized model had substantiall
 Both corpus probes use the first 16 next-token targets per selected line with the Qwen tokenizer. The absolute scores are specific to this protocol. The four-group product selection coincides with clipped log participation alone. The sweep reports all 28 budgets and includes an all-column control. All comparisons share one training draw.
 
 ## Verify without a model
+
+Run `python retention/verify.py` to check the [follow-up tables](retention/reference/) against their component counts and domain scores. The [new runner](retention/README.md) rebuilds the fits, evaluations and intervals. Use the [post-hoc audit](retention/audit/README.md) for the 2B, 4B and 9B comparisons.
 
 Run `python scale/verify.py` from the repository root to check the 47 fitted conditions, 48 contrasts and 216 pilot group scores for 2B, 4B and 9B using only the Python 3.12 standard library. The [public tables](scale/reference/) contain aggregate results. The full rerun produces the per-example observations required to recompute confidence intervals.
 

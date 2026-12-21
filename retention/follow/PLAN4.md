@@ -1,0 +1,3 @@
+# Negative control for A, added after the results of ABC and H
+
+The group-ridge randomizations suggest that unequal penalties alone can explain a large benefit. Probe this in A as well. At the locked t=.435 and 64 protection passages, permute the assignment of h over passages separately within the two source corpora, retaining each passage's original log participation. Use 19 permutations from seed 64130. Recompute the standardization and clipping after multiplication. Compare unpermuted h times log participation to these shuffles on the same first 3 evaluation sets. Report the rank, range, SST and training mismatches. This is a post-hoc specificity check, not a randomized hypothesis test or a new evaluation set.
