@@ -1,0 +1,92 @@
+\section{Implementation details}
+\label{app:implementation}
+
+\paragraph{Common pass.}
+We collect statistics at the five positions predicting the answer tokens, using
+gold prefixes. All layers see activations from the original model during this
+pass. We apply the updates together and recompute features for the final fit.
+There are $n=1{,}280$ prediction positions and $k=6$ distinct target tokens
+across both answers. For the one-hot target matrix $Y$ define
+$P=\operatorname{diag}(Y^\top\mathbf{1})^{-1}Y^\top$, so that $PU$ averages
+rows of $U$ by target token. We write $C(U)$ for column centering,
+$s(U)$ for columnwise root-mean-square values floored at $10^{-8}$,
+$N(U)$ for rowwise unit normalization, and $\sigma$ for rowwise softmax.
+
+We alternate negative and positive examples, preserving the hash order within
+each class. For each consecutive block $U_b$ of 32 examples (160 positions),
+we whiten the local input in sample space. With $V=C(U_b)$ and $M=VV^\top$,
+\[
+  \mathcal W(U_b)=\left(M+0.08\max\{\operatorname{tr}(M)/160,10^{-12}\}I
+                 \right)^{-1/2}V .
+\]
+We concatenate blocks in their original order to form $\mathcal W(U)$.
+The inverse square root uses a double-precision eigendecomposition.
+
+\paragraph{Dense projections.}
+For each of 186 maps $Z=UW^\top$ across 24 blocks, let $R=C(PZ)$.
+The off-diagonal softmax $Q$ of $3N(R)N(R)^\top$ masks the diagonal
+before normalization. Define
+\[
+ D=R-QR,\qquad L=\tanh(D/s(D)),\qquad F_0=0.65\tanh(R/s(R)).
+\]
+With elementwise operations and column broadcasting, the local update is
+\[
+  T=\big[(L+0.3(L-F_0))\odot s(D)\big]^\top P\mathcal W(U),
+  \qquad
+  \Delta W=0.0015\,\|W\|_F\frac{T}{\max\{\|T\|_F,10^{-12}\}} .
+\]
+The supervisory signal is the identity of the next token at each site.
+No downstream error signal is propagated between layers.
+
+\paragraph{Other common updates.}
+For the tied embedding $E$, take $H_0$ from the original final normalized
+states and let $A_0=PH_0$, $B_0=P\mathcal W(H_0)$, $S=A_0E^\top$.
+Let $I_*$ be the $k$ vocabulary indices of the target tokens and $S_*$ the
+corresponding columns. Initialize $Q_E=-0.55N(\sigma(S/4))$ and add
+$I_k+0.18(I_k-\sigma(S_*)+\mathbf{1}\mathbf{1}^\top/k)$ to its columns
+$I_*$. Divide each row $i$ of $B_0$ by
+$\max\{\langle A_{0,i},B_{0,i}\rangle,10^{-4}\}$ to get $\bar B_0$.
+The tied update is $0.40Q_E^\top\bar B_0$.
+
+Each depthwise four-tap kernel receives a local correlation update. For
+each channel and lag, we compute the correlation across target-token means
+between the lagged input and the preactivation convolution response.
+The tensor of correlations is scaled to $0.0015$ times the kernel norm,
+then $1.5\times10^{-5}$ times the original kernel is subtracted.
+For normalization scales and recurrent scalar parameters, let $V$ be the
+local per-position channel magnitudes (RMS across heads where applicable),
+$m=\log\max\{\operatorname{RMS}_{\rm rows}(V),10^{-10}\}$, and
+$b=s_0(C(PV))/(\operatorname{mean}_{\rm rows}(PV)+10^{-8})$, with $s_0$
+the same RMS as $s$ without a floor. We add
+$0.00035\tanh(\bar m-m+0.25(b-\bar b))$, with bars denoting means across
+channels. The recurrent log-rate and time-step bias use the absolute
+log-decay and the sigmoid write gate, respectively. When a nonzero local
+step would round back to the original FP32 value, the implementation takes
+one representable step in its direction. Counts of changed entries thus
+include numerically tiny changes.
+
+\paragraph{Restricted ridge fits.}
+Using the updated model, let $X$ be the training input to the last MLP
+down-projection and $H$ the corresponding hidden state after the residual
+addition, before final normalization. Let $E_*$ contain the updated tied
+embedding rows for $I_*$. With $Z_*=\operatorname{RMSNorm}(H)E_*^\top$,
+we set $A=3N(E_*)^\top$ and form the regression target
+\[
+  T_*=Y-0.12\,\sigma_{\neg Y}(Z_*/2)
+      +0.12\left[Y-\sigma(Z_*/2)+\mathbf{1}_n\mathbf{1}_k^\top/k\right].
+\]
+Here $\sigma_{\neg Y}$ excludes the correct token before softmax. This
+six-token target is used only for fitting. For a set of columns $J$,
+$X_J$ denotes the restricted training inputs and $U_J$ the corresponding
+inputs at 988 auxiliary positions. We solve
+\[
+ B_J=\arg\min_B\left\{
+  \|X_JB^\top-T_*\|_F^2+\|U_JB^\top\|_F^2+
+  \frac{0.003\|X_J\|_F^2}{n}\|B\|_F^2\right\}.
+\]
+We use double-precision Cholesky solves and store the factors in FP32.
+Writing $d=\|AB_{\rm all}\|_F\simeq4.93951$, the additional change on
+columns $J$ is $td\,AB_J/\|AB_J\|_F$ and is zero elsewhere. Each
+single-group pilot uses $t=0.5$. The selected four groups are refitted
+jointly before scanning $t$. The matched norm refers only to this added
+matrix, up to floating-point precision. Both arms use the same common pass.

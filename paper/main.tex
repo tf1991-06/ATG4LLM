@@ -1,0 +1,290 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.91in,headheight=14pt,headsep=15pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,microtype}
+\usepackage{fancyhdr,titlesec}
+\definecolor{navy}{HTML}{182F47}
+\definecolor{teal}{HTML}{006C65}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={ATG for LLMs: A Lightweight Approach to Backpropagation-Free Fine-Tuning Inspired by Arithmetic Tensor Geometry},pdfauthor={Takuya Fukatsu},pdfsubject={Forward-only language model adaptation and measurement of retention}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{navy}ATG for LLMs}
+\fancyhead[R]{\footnotesize\sffamily\color{navy}Takuya Fukatsu}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection}{.75em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\titlespacing*{\section}{0pt}{2.0ex plus .4ex}{.8ex}
+\titlespacing*{\subsection}{0pt}{1.6ex plus .3ex}{.6ex}
+\titlespacing*{\paragraph}{0pt}{1.3ex plus .2ex}{.65em}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.7pt plus .3pt}
+\setlength{\textfloatsep}{10pt plus 2pt}
+\setlength{\intextsep}{10pt plus 2pt}
+\setlength{\abovecaptionskip}{5pt}
+\renewcommand{\topfraction}{.93}
+\renewcommand{\bottomfraction}{.90}
+\renewcommand{\textfraction}{.07}
+\renewcommand{\floatpagefraction}{.76}
+\setlength{\emergencystretch}{1.4em}
+\newcommand{\unk}{\texttt{<unk>}}
+\newcommand{\Nmark}{\texttt{N}}
+\newcommand{\ptb}{\textsc{ptb}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\avg}{\mathop{\mathrm{mean}}}
+\newcommand{\codeurl}{\url{https://github.com/tf1991-06/ATG4LLM}}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries\color{navy}ATG for LLMs: A Lightweight Approach to\\[3pt]
+Backpropagation-Free Fine-Tuning Inspired by\\[3pt]
+Arithmetic Tensor Geometry\par}
+\vspace{9pt}
+{\large Takuya Fukatsu}\\[2pt]
+Proxima Technology Inc.\\[3pt]
+{\footnotesize \href{https://creativecommons.org/licenses/by/4.0/}{\textcopyright{} 2026 Takuya Fukatsu \enspace$\cdot$\enspace CC BY 4.0}}
+\end{center}
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\section{Introduction}
+A model can learn to end an answer with the requested symbol while becoming worse at predicting ordinary text. It can also preserve a token that stands for an unknown word without preserving the missing word itself. These distinctions matter when a small change in accuracy motivates a claim about forgetting.
+
+This paper studies a forward-only adaptation procedure with two stages. The first stage uses local correlations to update a language model throughout its depth. The second selects columns of the last multilayer perceptron (MLP) and solves a small supervised regression problem. The choice of columns depends on a pilot estimate of the benefit to the task, a penalty for changing predictions on auxiliary text, and an optional geometric cost. We call the procedure \emph{ATG4LLM} and compare the same procedure with and without the cost. The experiment uses the text path of Qwen3.5-0.8B~\cite{qwen} and a short, fixed-format sentiment task.
+
+There are two identification problems. First, different updates can achieve the same training accuracy at different magnitudes. We therefore report a primary accuracy match and a second match that also controls the size of the additional update. Second, the score multiplies a geometric term by a dimension term. We separate them, refit the selected weights, and report when the geometry actually changes the model. An audit of preprocessing markers and a second corpus test whether the retention result extends beyond the original measurement.
+
+\section{Background and scope}
+\paragraph{Learning from forward passes.}
+Forward-Forward trains layers using positive and negative inputs~\cite{ff}. Local contrastive plasticity offers another route to learning without propagating a global error through the network~\cite{local}. MeZO estimates a directional derivative from perturbed forward evaluations~\cite{mezo}. Recent work also studies associative changes in a pretrained language model~\cite{fung}. Our method takes supervised token means at each layer and uses a closed-form final fit. It evaluates unperturbed activations and explicit candidate updates without a finite-difference gradient estimate.
+
+\paragraph{Weight updates.}
+LoRA factorizes a trainable change to pretrained matrices~\cite{lora}. Knowledge-editing work such as ROME uses direct changes to MLP weights~\cite{rome}. Our update also admits a low-rank representation. Its factors come from token-conditioned statistics and ridge regression. At inference time they can be merged into the existing weights. We do not add an adapter, output head, neuron, or vocabulary item. The experiment evaluates neither a LoRA baseline nor the full optimization procedure of a knowledge editor.
+
+\paragraph{Arithmetic tensor geometry.}
+In the motivating work~\cite{atg}, an asymptotic wire lower bound for reproducing shared discrete indices involves the half-perimeter of a planar convex hull times the binary logarithm of the index cardinality. That analysis permits Euclidean and divisibility errors. Gokden~\cite{gokden} studies tensor restriction and token response in graph attention. Here, the three sites are normalized Gram matrices and the cardinality is replaced by a continuous participation ratio. No arithmetic error model or tensor restriction is imposed. The connection is a design analogy. The wire bound gives no guarantee about forgetting, generalization, or computational cost in this experiment.
+
+\section{A two-stage update}
+\subsection{Common local adaptation}
+Let $\theta_0$ denote the original text model and $\theta_c$ the common adapted model. In a single teacher-forced pass through $\theta_0$, collect the presynaptic input and local output at each of five answer positions per example. The next token identifies the class used to pool each quantity. For a dense projection, the update correlates whitened input means with output means contrasted against the other target tokens. The dense updates have rank at most six before numerical rounding. Convolutions, normalization scales, recurrent parameters and the tied embedding have their own local rules. Appendix~\ref{app:implementation} gives the equations and fixed coefficients.
+
+All 24 text blocks participate in this step. There are 320 text tensors with 752,393,024 scalar entries. The vision and auxiliary multi-token-prediction branches are outside the evaluated path. We disable autograd throughout, compute all local statistics before applying any updates, and then recompute features with $\theta_c$. The same $\theta_c$ is used in every arm. Thus the experiment isolates the score in the final block. It cannot estimate the benefit of applying a geometry penalty throughout the network.
+
+\subsection{A pilot for each column group}
+The last MLP output matrix $W\in\R^{1024\times3584}$ is divided into 28 disjoint groups of 128 consecutive input columns. For a column set $J$, we solve a ridge problem using the task inputs and auxiliary inputs with zero desired change. The target has one coordinate per distinct answer token. A matrix formed from the six corresponding embedding rows maps this fitted response into hidden-state space. Write $D_J$ for the resulting matrix padded with zeros outside $J$. The actual additional update is
+\begin{equation}
+  W \gets W + t\,d\,D_J/\|D_J\|_F,\qquad
+  d=\|D_{\mathrm{all}}\|_F\simeq4.93951 .
+  \label{eq:norm}
+\end{equation}
+Each pilot starts at $\theta_c$ with one group $g$ and $t=0.5$. Denote its next-token distribution by $p_g$ and that of the common model by $p_c$. For development positions $\mathcal D$ and protection positions $\mathcal P$, define
+\begin{align}
+ G_g &= |\mathcal D|^{-1}\sum_{(u,y)\in\mathcal D}
+         [\log p_g(y\mid u)-\log p_c(y\mid u)], \\
+ F_g &= |\mathcal P|^{-1}\sum_{u\in\mathcal P}
+        \KL\big(p_c(\cdot\mid u)\,\|\,p_g(\cdot\mid u)\big).
+\end{align}
+The prefix $u$ contains only earlier tokens. Both terms use the full 248,320-way softmax. We use natural logarithms for likelihoods.
+
+\subsection{Geometric penalty and joint fit}
+At the position predicting the sentiment word, let $X_g$, $H$, and $Y$ contain one row per training example. They hold the gated input in group $g$, the hidden state after the final residual addition, and the one-hot token target. For $U$ with $m$ rows, write $C_m=I-\mathbf1\mathbf1^\top/m$, $K_U=C_mUU^\top C_m$, and $\widehat K_U=K_U/\|K_U\|_F$ for nonzero $K_U$. Define
+\begin{align}
+  \delta(U,V)&=\|\widehat K_U-\widehat K_V\|_F, \qquad
+  r_g=\frac{\operatorname{tr}(K_{X_g})^2}{\|K_{X_g}\|_F^2},\\
+  h_g&=\tfrac12\{\delta(X_g,H)+\delta(X_g,Y)+\delta(H,Y)\},\\
+  \ell_g&=\log_2\max(2,r_g),\qquad c_g=h_g\ell_g .
+\end{align}
+These three points span at most an affine plane. Squared distance equals twice one minus linear centered kernel alignment, $2(1-\mathrm{CKA})$~\cite{cka}. The binary label Gram matrix has rank one after centering. The term $\delta(H,Y)$ is common to all groups, yet contributes differently to the product through $\ell_g$. Participation ratios are sample-dependent estimates~\cite{pr}.
+
+We rank groups by
+\begin{equation}
+  S_g(\alpha)=\frac{G_g-F_g}{1+\alpha\,c_g/\operatorname{median}_j c_j},
+  \qquad \alpha\in\{0,1\}.
+  \label{eq:score}
+\end{equation}
+We refer to $\alpha=0$ as the \emph{baseline} and $\alpha=1$ as the \emph{product}. Both arms include the same unit penalty on $F_g$. We take the four highest positive scores and refit their 512 columns jointly in sorted order. Neither the scores nor their order enter this second fit. In particular, two rules selecting the same set yield the same update at a given scale.
+
+\section{Experimental design}
+\paragraph{Task and data.}
+We use the GLUE distribution of SST-2~\cite{sst,glue}. We normalize strings by Unicode NFKC, case folding and whitespace collapse, exclude training strings appearing in the public validation set, remove label conflicts and deduplicate. Within each class we sort by salted SHA-256 of the normalized text. The first 128 examples per class form the training set and the next 64 form the development set. We evaluate on all 872 public validation examples. This procedure does not guarantee separation of fragments from the same original review.
+
+Each review is inserted as plain text with the following prompt. No chat template is applied.
+\begin{quote}\small\ttfamily
+Classify the review. Reply with 'It is positive.' or 'It is negative.'\\
+Review: \textit{[review]}\\
+Answer:
+\end{quote}
+The answer begins with a space and consists of \texttt{It is positive.} or \texttt{It is negative.}, followed by \texttt{<|im\_end|>}. We require all five tokens, including termination. We additionally measure four-token exact match without termination and the two-label argmax after supplying the shared stem \texttt{~It is}. The latter diagnoses sentiment discrimination separately from formatting.
+
+\paragraph{Auxiliary data.}
+The ridge fit uses 988 zero-target positions from 104 synthetic prompts. A separate set of eight English and eight Japanese sentences gives 127 protection positions for $F_g$. These hand-written texts provide a small reference distribution. The 128 development answers give 640 positions for $G_g$. No evaluation losses enter the fits, rankings or scale selection.
+
+\paragraph{Matching.}
+For each rule we evaluate 381 multipliers from 0.100 to 2.000 in increments of 0.005. The primary pair attains the highest training count that both rules can achieve. We break ties by minimizing the absolute development-count gap, then the scale gap, then the sum of scales. A second comparison also requires equal multipliers. We refer to this as the controlled pair. Equal scale fixes the target Frobenius norm of the final increment in Eq.~\eqref{eq:norm}, up to rounding. It does not impose equal losses or equal distance from $\theta_0$.
+
+For a fixed context, each vocabulary logit before division by the final RMS is affine in $t$. The denominator is shared and positive. Intersecting the linear inequalities for the target to beat every competing token gives a scale interval. Intersecting the five intervals tests exact match across the grid. This works because greedy generation matches the answer if and only if every unrestricted argmax on its correct prefix equals the next target. We checked the selected scales with merged FP32 weights. Six conditions, each tested with 40 prompts generated sequentially from the question alone, gave the same 240 exact-match decisions.
+
+\paragraph{Retention.}
+The primary language-model outcome is mean negative log likelihood (NLL) and its exponential, perplexity (PPL). We use a processed Penn Treebank test file~\cite{ptb,zaremba}. We hash-order line indices, keep lines of at least 17 Qwen tokens and score the first 16 next-token predictions given true prefixes. We reserve the first 256 eligible lines for a secondary check because they had been used in exploratory work. The next 256 distinct prefixes form the primary sample of 4,096 targets. This is a short-context subword probe, so the scores do not have the scale of conventional word-level PTB results.
+
+We report agreement with the original top prediction even when it was wrong. For a more specific post-hoc measure, let $B$ be the positions where the original model predicted the true next token. Define \emph{retention} by
+\begin{equation}
+ R(\theta)=\frac{1}{|B|}\sum_{i\in B}
+ \mathbf 1\{\arg\max_v p_\theta(v\mid u_i)=y_i\}.
+\end{equation}
+The KL diagnostic compares the original distribution with the final model, $\KL(p_0\|p_\theta)$, over all vocabulary entries. This differs from the single-group protection term, whose reference is $p_c$. Direct merged evaluation of eight models on the primary sample agreed on all 32,768 top predictions with the computation reusing cached states.
+
+\paragraph{Uncertainty.}
+All differences are product minus baseline. Intervals are paired 95\% percentile bootstrap intervals using 5,000 draws over SST examples or PTB lines, recomputing ratios and exponentiating mean losses inside each draw. For WikiText we resample articles. The intervals condition on one training sample and checkpoint. They omit variation from new fits and do not correct for multiple comparisons. The analysis plan was internal. The component, marker, formatting and second-corpus checks were added after inspecting the initial experiment.
+
+\section{Results}
+\subsection{The choice of matched pair changes the conclusion}
+
+\begin{table}[htbp]
+\centering
+\caption{Matched fits. The column $d t$ measures the additional weight norm. Train, Dev and SST are five-token exact-match counts out of 256, 128 and 872. Kept counts originally correct PTB targets out of 977. Lower PPL and KL are better.}
+\label{tab:main}
+\small\setlength{\tabcolsep}{5.3pt}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Match & Rule & $t$ & $d t$ & Train & Dev & SST & Kept & PPL & KL\\
+\midrule
+Highest & Baseline & .835 & 4.124 & 232 & 114 & 756 & 803 & 386.84 & .170\\
+count & Product & 1.690 & 8.348 & 232 & 115 & 770 & 597 & 854.68 & .899\\
+\midrule
+Count & Baseline & .840 & 4.149 & 231 & 114 & 756 & 803 & 388.06 & .172\\
+and norm & Product & .840 & 4.149 & 231 & 117 & 769 & 848 & 387.84 & .190\\
+\midrule
+230 and & Baseline & 1.765 & 8.718 & 230 & 116 & 755 & 581 & 921.48 & .929\\
+equal Dev & Product & .740 & 3.655 & 230 & 116 & 770 & 873 & 366.96 & .145\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The primary sample had 977 originally correct predictions. The original PTB perplexity was 294.88. The common local update alone yielded 294.34. At the primary 232/256 match, the product's PPL exceeded the baseline's by 467.85 [394.90, 556.12] and retention fell by 21.08 percentage points (pp). The tie-break selected an increment 2.02 times as large for the product. This ratio describes the chosen pair, not the smallest steps capable of reaching 232. When matching 230 training and 116 development successes, the baseline instead received the larger increment and performed worse (Table~\ref{tab:main}).
+
+The controlled comparison matches 231/256 at $t=0.840$. The difference in NLL was $-0.00057$ nats [$-0.01291$, $0.01150$]. PPL changed by $-0.22$ [$-4.88$, $4.56$] while KL increased by 0.0178 [0.0075, 0.0274]. Agreement with the original top choice changed from 78.66\% to 78.78\%. Both models scored substantially worse than the original on PPL.
+
+The product preserved 848 of 977 original correct predictions against 803 for the baseline. This apparent gain of 4.61 pp [2.63, 6.69] is the difference between 73 positions retained only by the product and 28 retained only by the baseline. Both recovered 37 original errors. Across the 40 positive, equal-count, equal-scale matches, retention was higher for the product in 40, but PPL was lower in only 21 (Figure~\ref{fig:scales}). These points reuse two fitted directions and the same sample.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.98\linewidth]{scales.pdf}
+\caption{All 40 scales with equal nonzero training counts. Positive values favor the product in panel A and negative values favor it in panel B. Circles with an outline mark the controlled pair.}
+\label{fig:scales}
+\end{figure}
+
+\subsection{Which predictions were preserved?}
+The processed PTB file contains the literal text \unk{} and standalone \Nmark{}. The tokenizer can split a single marker into multiple prediction targets. Table~\ref{tab:markers} gives the decomposition. We used character offsets to tag target pieces that overlap either marker and left every preceding context unchanged. This partitions the original 4,096 targets, including the 977 positions eligible for retention.
+
+\begin{table}[htbp]
+\centering
+\caption{Decomposition of the controlled PTB result. The difference column is a count of retained predictions. Marker pieces account for more than the entire aggregate increase.}
+\label{tab:markers}
+\small\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+& & & \multicolumn{2}{c}{Retained} & & \multicolumn{2}{c}{PPL}\\
+\cmidrule(lr){4-5}\cmidrule(lr){7-8}
+Targets & Total & Eligible & Base rule & Product & Diff. & Base rule & Product\\
+\midrule
+\unk{} pieces & 673 & 284 & 177 & 234 & $+57$ & 364.51 & 284.11\\
+\Nmark{} pieces & 104 & 21 & 19 & 19 & 0 & 1599.68 & 1709.08\\
+Remaining & 3319 & 672 & 607 & 595 & $-12$ & 375.95 & 394.34\\
+\midrule
+All & 4096 & 977 & 803 & 848 & $+45$ & 388.06 & 387.84\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+After removing marker targets, retention changed from 90.33\% to 88.54\%, a difference of $-1.79$ pp [$-3.64$, $0.00$]. The PPL difference was $+18.39$ [13.43, 24.34]. In the earlier 256-line sample, the corresponding retention difference was $+1.24$ pp [$-0.56$, 3.06] and the PPL difference was $+17.39$ [12.33, 23.37]. Only 26 of the 40 scales still favored the product on primary-sample retention after masking. Restricting further to the 67 primary lines with no marker targets gave a PPL difference of $+1.66$ [$-1.44$, 5.63]. Target masking alone cannot eliminate effects from earlier context or from the kinds of lines that contain these markers.
+
+\pagebreak[4]
+\paragraph{A second corpus.}
+We applied the already selected models to WikiText-2 Raw~\cite{wiki}. Using a separate deterministic hash order, we selected 256 distinct 17-token prefixes from non-heading test lines without \unk{}, representing 51 articles. We retained 1,071 versus 1,063 of 1,173 originally correct predictions at the controlled match. The difference was $-0.68$ pp [$-1.61$, $0.30$]. PPL rose from 109.53 for the original model to 120.43 for the baseline and 125.06 for the product, a paired difference of $+4.63$ [3.10, 6.50]. At the primary match, baseline and product PPL were 120.29 and 214.97. Figure~\ref{fig:composition} summarizes the checks. This check offers no evidence that the aggregate PTB retention gain generalizes to these prefixes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.98\linewidth]{retention.pdf}
+\caption{Retention at the controlled match, product minus baseline. Intervals use paired resampling. The first three rows overlap because they are computed from the same PTB lines. The marker-excluded rows omit targets overlapping either \unk{} or \Nmark{}.}
+\label{fig:composition}
+\end{figure}
+
+\subsection{Formatting versus label discrimination}
+At the controlled match, the SST-2 exact-match rates were 86.70\% and 88.19\%. The product fixed 29 baseline errors and introduced 16, a net gain of 13 out of 872, or 1.49 pp [0.00, 2.98]. Table~\ref{tab:format} shows why this result should not be interpreted as learning sentiment from scratch. The original model already answered 744 two-label probes correctly when supplied with the shared stem. It never matched the full five-token sequence under this plain prompt. The common pass improved four-token compliance but reduced accuracy on the two-label probe. The final fit changes both behaviors.
+
+\begin{table}[htbp]
+\centering
+\caption{SST-2 validation counts out of 872. The probe compares just the positive and negative token logits after the common stem. EM4 and EM5 use unrestricted greedy predictions.}
+\label{tab:format}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Model & Two-label probe & EM4 & EM5\\
+\midrule
+Original & 744 & 136 & 0\\
+Common local pass & 715 & 697 & 0\\
+Baseline at $t=.840$ & 756 & 756 & 756\\
+Product at $t=.840$ & 769 & 769 & 769\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{What does the geometric term contribute?}
+At the four-group budget the product replaces group 3 with group 21. Their unpenalized scores are 0.867 and 0.555, respectively. Group 21 has a participation ratio of 1.29, below the clip at two. Its normalized cost is 0.258 compared with 1.184 for group 3. After the penalty, their scores are 0.441 and 0.397, respectively, in favor of group 21.
+
+We repeated selection with the median recalculated for each cost. Table~\ref{tab:components} shows that the clipped log participation term alone induces the same update as the full product. The half-perimeter alone induces the baseline update. The same equivalences held when we drew five subsets of 64 development examples and 64 protection positions without replacement within each draw. These reuse the same pilot logits. They are not independent training replicates.
+
+\begin{table}[htbp]
+\centering
+\caption{Component ablation with four groups and $t=.840$. Order is by score before refitting. Identical column sets give identical metrics.}
+\label{tab:components}
+\small
+\begin{tabular}{llrrr}
+\toprule
+Cost & Ranked group IDs & SST correct & PTB kept & PTB PPL\\
+\midrule
+None & 1, 2, 3, 0 & 756 & 803 & 388.06\\
+Half-perimeter $h_g$ & 1, 2, 0, 3 & 756 & 803 & 388.06\\
+Clipped log participation $\ell_g$ & 0, 1, 21, 2 & 769 & 848 & 387.84\\
+Product $h_g\ell_g$ & 1, 0, 21, 2 & 769 & 848 & 387.84\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Sensitivity to the budget.}
+As a post-hoc test, we held $t=.840$ fixed and evaluated all four rules for every budget from one through 28 groups. The 112 choices required 82 distinct joint fits. The product and clipped log participation chose different sets at nine budgets (Appendix Table~\ref{tab:budgets}). Among these nine, the product achieved more SST exact matches in four, fewer in two, and the same number in three. The counts on the training set can differ across these comparisons.
+
+With all 28 groups there is no selection. The fit achieved 240 training and 773 validation successes with PTB PPL 326.22 and 922 retained predictions. This wider fit outperformed both highlighted four-group models on these measures at the same increment norm. The smaller budget reduces the number of columns touched in the last step but may concentrate the disturbance on a few features. No optimal budget can be selected from this exploratory test without fresh evaluation data.
+
+\section{Computational scope and limitations}
+\paragraph{What is lightweight?}
+The common change is stored as 6,053,056 FP32 coefficients. The last fit adds 27,648 coefficients including the zero-padded columns, for a combined 23.20 MiB. This is a storage property. The merged model has the same shape as the original. The pilot scoring process peaked at approximately 2.12 GiB resident memory in the CPU run. A separate merged-generation check reached 3.89 GiB. These per-process measurements exclude other processes and on-disk caches. White\-ning, 28 pilots and full-vocabulary comparisons require additional computation. The study has no memory- or time-matched backpropagation baseline.
+
+\paragraph{Evidence and next steps.}
+One small checkpoint, one training draw, and a templated binary task allow a narrow test of the scoring rule. The experiment does not measure long-form quality, factual recall, reasoning, or retention across a sequence of tasks. Keeping a top prediction is also distinct from preserving its probability. Directly constraining the norm and checking the joint fit on fresh protection text would help separate the cost of selecting groups from the cost of scaling their update. A stronger study would vary training draws, include a fixed-budget random selector and an all-column control chosen on development data, and measure hardware costs against gradient-based adaptation.
+
+\section{Conclusion}
+A local pass and a restricted ridge fit adapted a pretrained language model to five-token answers without backpropagation. In this experiment the apparent retention benefit depended on the scale match and on pieces of an unknown-word marker. The four-group result was reproducible using the dimension term alone. The evidence supports the feasibility of the update procedure but does not establish a general retention benefit from the geometric penalty.
+
+\paragraph{Reproducibility.}
+The accompanying ATG4LLM code contains an offline reanalysis, CPU training and evaluation scripts, and aggregate statistics. The release uses an inclusive interval check for the final grid endpoint. A strict comparison in the original run excluded $t=2.000$ from both curves. The correction gives 230 and 232 training matches there and changes none of the selected pairs or 40 positive same-scale matches. The runner retrieves the model and corpora separately. The code repository is \codeurl.
+
+\paragraph{Use of generative AI.}
+OpenAI ChatGPT and Codex assisted with method design, implementation, execution of the experiments, statistical analysis, literature checks, figure preparation and drafting of the manuscript.
+
+\begingroup
+\small\setlength{\parskip}{0pt}\linespread{.96}\selectfont
+\begin{thebibliography}{99}
+\setlength{\itemsep}{.08em}
+\input{references}
+\end{thebibliography}
+\endgroup
+\appendix
+\input{implementation}
+\input{extra}
+\end{document}

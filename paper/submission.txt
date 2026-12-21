@@ -1,0 +1,20 @@
+Title
+ATG for LLMs: A Lightweight Approach to Backpropagation-Free Fine-Tuning Inspired by Arithmetic Tensor Geometry
+
+Authors
+Takuya Fukatsu
+
+Affiliation
+Proxima Technology Inc.
+
+Primary category
+cs.LG (Machine Learning)
+
+License
+CC BY 4.0
+
+Comments
+10 pages, 2 figures, 5 tables. Code and reproducibility materials at https://github.com/tf1991-06/ATG4LLM
+
+Abstract
+We study a forward-only procedure for adapting a language model to short, structured answers. Local contrastive Hebbian updates modify all 24 text blocks of Qwen3.5-0.8B. A restricted ridge fit then edits the final MLP using groups selected by a score inspired by arithmetic tensor geometry. On 256 SST-2 training examples, matching the highest common training accuracy gives worse Penn Treebank perplexity with the geometric penalty (854.68 versus 386.84). Matching both accuracy and the additional update norm instead gives similar perplexity and raises five-token validation exact matches from 756 to 769 out of 872. In this latter comparison, the penalized model retains 45 more originally correct predictions. Tokens overlapping the literal unknown-word marker contribute a net gain of 57, while other targets lose 12. A WikiText-2 Raw check also shows no retention advantage. A clipped log participation ratio alone selects the same four groups as the full score. These results demonstrate the feasibility of forward-only adaptation and identify two confounds in retention studies, update magnitude and target composition.

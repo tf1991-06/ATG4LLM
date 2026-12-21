@@ -1,0 +1,27 @@
+\section{When does the perimeter change the fit?}
+Table~\ref{tab:budgets} includes every budget at which adding the half-perimeter to the clipped log participation term changes the selected set. It uses the same 28 pilot evaluations at each budget. We report the original, unmasked PTB metric to allow comparison with Table~\ref{tab:components}. The one-group result illustrates why averaging across budgets can be misleading. The product and baseline both select group 1, while clipped log participation selects group 0 and yields much higher perplexity. This single outcome would dominate the mean PPL difference. At budgets 13, 20, 21 and 26, both rules achieve 240 training successes, with at most one validation success separating them.
+
+\begin{table}[htbp]
+\centering
+\caption{Exploratory refits at $t=.840$. Each pair of columns compares clipped log participation (Log) with the product (Prod). The remaining 19 budgets give identical models.}
+\label{tab:budgets}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Train / 256} & \multicolumn{2}{c}{SST / 872} & \multicolumn{2}{c}{Kept / 977} & \multicolumn{2}{c}{PTB PPL}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Groups & Log & Prod & Log & Prod & Log & Prod & Log & Prod\\
+\midrule
+1 & 206 & 220 & 699 & 725 & 531 & 738 & 1956.16 & 480.71\\
+7 & 234 & 231 & 772 & 768 & 885 & 899 & 351.10 & 348.99\\
+8 & 234 & 235 & 770 & 771 & 885 & 917 & 344.73 & 345.48\\
+9 & 237 & 236 & 772 & 777 & 883 & 916 & 345.22 & 345.46\\
+13 & 240 & 240 & 772 & 772 & 919 & 919 & 331.92 & 331.95\\
+16 & 240 & 239 & 772 & 774 & 918 & 919 & 332.27 & 329.34\\
+20 & 240 & 240 & 775 & 774 & 918 & 922 & 325.01 & 324.83\\
+21 & 240 & 240 & 774 & 774 & 922 & 922 & 323.68 & 325.87\\
+26 & 240 & 240 & 775 & 775 & 921 & 921 & 325.66 & 325.44\\
+\bottomrule
+\end{tabular}
+\end{table}

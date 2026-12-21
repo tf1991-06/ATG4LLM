@@ -1,0 +1,16 @@
+# Local inputs, training runs and compiler outputs
+/model/
+/results/
+/state/
+/nlp/SST-2.zip
+/nlp/ptb.test.txt
+*.pt
+*.npz
+*.safetensors
+*.so
+*.o
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+/nlp/*.parquet
