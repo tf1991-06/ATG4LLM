@@ -1,4 +1,4 @@
-"""Rebuild both paper figures from the compact, redistributable statistics."""
+"""Rebuild paper figures from the compact, redistributable statistics."""
 
 import argparse
 import csv
@@ -79,7 +79,9 @@ def sensitivity(base, out):
         a.set_xlim(0.34, 1.22)
         a.set_ylim(*((-0.3, 6.65) if not j else (-4.9, 1.05)))
         a.set_xlabel("Scale $t$")
-    ax[0].legend(loc="lower right", frameon=False, fontsize=7, handlelength=0.9, borderpad=0.15)
+    ax[0].legend(
+        loc="lower right", frameon=False, fontsize=7, handlelength=0.9, borderpad=0.15
+    )
     save(fig, out / "scales.pdf")
 
 
@@ -90,7 +92,9 @@ def retention(base, out):
         val = next(
             r
             for r in mask
-            if r["criterion"] == "same_gain_equal" and r["part"] == part and r["mask"] == name
+            if r["criterion"] == "same_gain_equal"
+            and r["part"] == part
+            and r["mask"] == name
         )
         return tuple(float(val["retention_" + k]) for k in ("delta", "lo", "hi"))
 
@@ -122,7 +126,14 @@ def retention(base, out):
     for j, (d, l, u) in enumerate(data):
         c = [NAVY, TEAL, ORANGE, ORANGE, GRAY][j]
         ax.errorbar(
-            d, j, xerr=[[d - l], [u - d]], c=c, fmt="o", ms=4, elinewidth=1.35, capsize=2.5
+            d,
+            j,
+            xerr=[[d - l], [u - d]],
+            c=c,
+            fmt="o",
+            ms=4,
+            elinewidth=1.35,
+            capsize=2.5,
         )
         ax.text(
             1.025,
@@ -140,11 +151,58 @@ def retention(base, out):
     save(fig, out / "retention.pdf")
 
 
+def comparison(base, out):
+    """Contrast two references at the same final increment norm per size."""
+    data = {(r["model"], r["contrast"]): r for r in read(base / "comparisons.csv")}
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 1.87))
+    fig.subplots_adjust(wspace=0.26, bottom=0.30)
+    for ax, (key, title) in zip(
+        axes, [("wiki_nll", "A    WikiText-2 Raw"), ("news_nll", "B    AG News")]
+    ):
+        ax.set_title(title, loc="left")
+        ax.set_xlim(-0.027, 0.045)
+        ax.set_xticks([-0.02, 0, 0.02, 0.04], ["−0.02", "0", "+0.02", "+0.04"])
+        ax.set_yticks([2, 1, 0], ["2B", "4B", "9B"])
+        ax.set_ylim(-0.48, 2.48)
+        ax.grid(axis="x", color="#e4ebee", linewidth=0.6)
+        ax.axvline(0, color=NAVY, linewidth=0.8)
+        for y, size in enumerate(["9B", "4B", "2B"]):
+            for mode, off, c, shape, label in [
+                ("no_to_atg", 0.14, TEAL, "o", "Product minus unpenalized"),
+                ("rank_to_atg", -0.14, ORANGE, "s", "Product minus log participation"),
+            ]:
+                row = data[(size, mode)]
+                v, lo, hi = [float(row[key + t]) for t in ("", "_lo", "_hi")]
+                ax.errorbar(
+                    v,
+                    y + off,
+                    xerr=[[v - lo], [hi - v]],
+                    fmt=shape,
+                    ms=4.2,
+                    elinewidth=1.4,
+                    capsize=2,
+                    color=c,
+                    label=label if y == 0 else None,
+                )
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=2, frameon=False, handletextpad=0.5)
+    save(fig, out / "comparison.pdf")
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=HERE.parent / "paper")
-    p.add_argument("--results", type=Path, help="Use regenerated CSVs in experiment/results")
+    p.add_argument(
+        "--results", type=Path, help="Use regenerated CSVs in experiment/results"
+    )
+    p.add_argument(
+        "--scale",
+        type=Path,
+        default=HERE.parent / "scale" / "reference",
+        help="Directory with larger-model comparison tables",
+    )
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     sensitivity(a.results or HERE.parent / "experiment" / "reference", a.out)
     retention(a.results or HERE / "reference", a.out)
+    comparison(a.scale, a.out)

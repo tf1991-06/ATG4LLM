@@ -4,15 +4,36 @@
 
 Takuya Fukatsu, Proxima Technology Inc.
 
-[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [Experiment guide](experiment/README.md) · [Reference tables](experiment/reference/) · [Diagnostic tables](analysis/reference/)
+[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [0.8B experiment](experiment/README.md) · [2B, 4B and 9B experiments](scale/README.md) · [Cross-size results](scale/reference/)
 
-This project tests a forward-only update of Qwen3.5-0.8B on SST-2. One supervised pass collects local statistics in all 24 text blocks. A second stage ranks groups of columns in the final MLP and solves a restricted ridge problem. The network keeps its original shape. The code uses no backpropagation.
+This project tests forward-only adaptation of Qwen3.5 on short, structured SST-2 answers. One supervised pass collects local statistics in every text block. A second stage ranks groups of columns in the final MLP and solves a restricted ridge problem. The model keeps its original architecture. The code uses no backpropagation.
 
-The optional cost multiplies the half-perimeter of three normalized Gram matrices by a clipped log participation ratio. It is a heuristic inspired by [arithmetic tensor geometry](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/README.md). The original wire bound supplies no guarantee for learning or retention.
+The optional group cost multiplies the half-perimeter of three normalized Gram matrices by a clipped log participation ratio. It is a heuristic inspired by [arithmetic tensor geometry](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/README.md). The original wire bound supplies no guarantee for learning or retention.
 
-## What the data support
+## Results across model sizes
 
-At the highest matched training count, the cost-penalized model had substantially worse held-out perplexity. At a matched training count **and** equal additional weight norm, the task result improved by 13 five-token answers. The aggregate PTB retention gain arose from pieces of a preprocessing marker. This study does not establish a general retention advantage.
+The final fit produces the requested response format at all four sizes. The geometric penalty gives mixed retention results. The table fixes the norm of the final increment within each row. Entries run from unpenalized selection to the product cost. Retention measures how many originally correct next-token predictions remain correct. Positive changes favor the product.
+
+| Qwen3.5 | Train exact matches | SST-2 exact matches / 872 | WikiText-2 Raw retention change | AG News retention change |
+|---|---:|---:|---:|---:|
+| 0.8B | 231 → 231 / 256 | 756 → 769 | −0.68 pp | Not tested |
+| 2B | 461 → 461 / 512 | 768 → 782 | −0.23 pp | −1.59 pp |
+| 4B | 477 → 477 / 512 | 820 → 821 | −0.15 pp | +0.41 pp |
+| 9B | 484 → 485 / 512 | 831 → 831 | +0.70 pp | +1.19 pp |
+
+**The 9B equal-norm comparison differs by one training answer.** At exactly 484 training matches, multipliers 13.195 and 13.055 yield the same retention changes. The product lowers next-token loss on both corpora relative to unpenalized selection, yet clipped log participation alone yields lower news loss at equal scale. Reweighting additional protection passages by geometry also gives mixed results.
+
+![Full-vocabulary next-token loss differences for the two control rules](paper/comparison.png)
+
+*At each size the norm is held fixed. Negative differences favor the product. Intervals are paired 95% bootstrap intervals conditional on each fit.*
+
+The evaluation uses the first 16 targets of each selected prefix. AG News supplies text for next-token prediction. The retention denominator uses only the subset scored by the original model. The datasets and training splits vary across experiments, so differences across sizes do not identify a causal scaling effect. Each comparison uses a single training draw. The [experiment guide](scale/README.md) details the samples, controls, and exploratory scale extension.
+
+**What did the model learn?** Exact match requires the specified sentence and end token. On 128 reviews the original 9B model already gave 121 correct sentences when leading newlines were allowed and the end token was ignored. The two-label probe stayed at 122/128. Output formatting can therefore explain much of the observed adaptation.
+
+## Original 0.8B experiment
+
+At the highest matched training count, the cost-penalized model had substantially worse Penn Treebank (PTB) perplexity. At equal training count and equal additional weight norm, the aggregate PTB retention gain came from pieces of a preprocessing marker.
 
 | Controlled comparison | No cost | Product cost |
 |---|---:|---:|
@@ -30,7 +51,9 @@ Both corpus probes use the first 16 next-token targets per selected line with th
 
 ## Verify without a model
 
-From the repository root, use Python 3.12. The following commands reproduce the paired statistics, check the marker decomposition, compare selection rules, and regenerate the plots. Training and GPU access are unnecessary for this check.
+Run `python scale/verify.py` from the repository root to check the 47 fitted conditions, 48 contrasts and 216 pilot group scores for 2B, 4B and 9B using only the Python 3.12 standard library. The [public tables](scale/reference/) contain aggregate results. The full rerun produces the per-example observations required to recompute confidence intervals.
+
+For the 0.8B study, use Python 3.12. The following commands reproduce the paired statistics, check the marker decomposition, compare selection rules, and regenerate the plots. Training and GPU access are unnecessary for this check.
 
 ```bash
 python -m venv .venv
@@ -45,7 +68,9 @@ python analysis/figures.py --out /tmp/atg4llm-figures
 
 ## Run the experiments
 
-The [CPU runner](experiment/README.md) requires Linux x86-64, AVX2, FMA, GCC, OpenMP and a network connection to download the original inputs. Run these commands from the repository root in the activated environment. A clean copy is needed for a new fit. No original benchmark text, user credentials, pretrained checkpoint or trained factors are embedded in this repository.
+For the larger models, follow the [2B, 4B and 9B run instructions](scale/README.md).
+
+The [0.8B CPU runner](experiment/README.md) requires Linux x86-64, AVX2, FMA, GCC, OpenMP and a network connection to download the original inputs. Run these commands from the repository root in the activated environment. A clean copy is needed for a new fit. No original benchmark text, user credentials, pretrained checkpoint or trained factors are embedded in this repository.
 
 ```bash
 python -m pip install -r experiment/requirements.txt
@@ -59,14 +84,15 @@ The first runner performs the shared fit, pilot scoring, accuracy matching, gree
 
 ## Build the paper
 
-The source requires a standard TeX Live installation including Latin Modern, microtype and titlesec. Both figures are included as vector PDFs. Run pdfLaTeX twice to resolve references.
+The source requires a standard TeX Live installation including Latin Modern, microtype and titlesec. All three figures are included as vector PDFs. Run pdfLaTeX until references stabilize.
 
 ```bash
 cd paper
+pdflatex -halt-on-error main.tex
 pdflatex -halt-on-error main.tex
 pdflatex -halt-on-error main.tex
 ```
 
 ## Attribution and scope
 
-The [software](LICENSE) is licensed under MIT. The [paper and figures](paper/LICENSE.md) are CC BY 4.0. The [Qwen checkpoint](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17), [GLUE SST-2](https://huggingface.co/datasets/stanfordnlp/sst2), [processed PTB](https://github.com/wojzaremba/lstm) and [WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext) retain their respective terms. See the manuscript for the use of generative AI in method development, implementation, execution, analysis and writing.
+The [software](LICENSE) is licensed under MIT. The [paper and figures](paper/LICENSE.md) are CC BY 4.0. The [larger Qwen checkpoints](scale/code/fetch_weights.py), [AG News](https://huggingface.co/datasets/fancyzhx/ag_news), [0.8B Qwen checkpoint](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17), [GLUE SST-2](https://huggingface.co/datasets/stanfordnlp/sst2), [processed PTB](https://github.com/wojzaremba/lstm) and [WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext) retain their respective terms. See the manuscript for the use of generative AI in method development, implementation, execution, analysis and writing.

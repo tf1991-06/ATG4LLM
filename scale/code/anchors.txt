@@ -1,0 +1,104 @@
+Does machine Sarlar-479 have a documented installation city?
+Enter the signal color listed for device Sarpor-503.
+Enter the maintenance team listed for device Norlar-184.
+Enter the installation city listed for device Zenlar-473.
+Does machine Murven-563 have a documented power source?
+Does machine Falton-346 have a documented power source?
+Enter the signal color listed for device Vellis-557.
+Enter the maintenance team listed for device Murton-301.
+Does machine Falrin-831 have a documented signal color?
+Does machine Torlis-297 have a documented power source?
+Enter the signal color listed for device Fallar-944.
+Enter the maintenance team listed for device Falton-625.
+Does machine Norven-439 have a documented signal color?
+Enter the maintenance team listed for device Velrin-462.
+高速道路の入口には大きな看板が立っていた。
+駅の売店で新聞とペットボトルを購入した。
+ロッカーの鍵は必ず受付にお返しください。
+機械が停止してから作業が始まった。
+グラフの縦軸は時間ごとの測定値を示す。
+設備担当の田中さんが手順書を作成した。
+猫は柔らかい毛布の上で昼寝をしている。
+庭に小さな花を植えて毎日水をやった。
+長いトンネルを抜けると雪景色が広がっていた。
+作業班は一つずつ点検の結果を記入する。
+最初の実験は予想した通りの結果となった。
+今日は授業の後で友達に会う予定がある。
+気象衛星は雲の動きを宇宙から観測する。
+バスが遅れたため電車に乗れなかった。
+音を伝えるには空気や水などの物質が必要だ。
+室内の明るさは照明の数によって変わる。
+地球の周りを月が回っている。
+この映画を初めて見たときの感動は今も覚えている。
+水と油を同じ容器に入れると二層に分かれる。
+工事中のため通路の片側が閉鎖されています。
+役所で住民票の写しを受け取った。
+次の文章の要点を簡潔にまとめてください。
+この地域では毎年秋に収穫祭が行われている。
+明日の当番は佐藤さんです。
+海岸沿いの街にはたくさんの観光客が訪れる。
+食事をする前に手を洗っておこう。
+情報を整理してから発表の準備に取りかかる。
+直線の傾きは二点の座標から計算できる。
+改善案を三つ挙げてください。
+連絡が遅くなり申し訳ありません。
+右側の窓を閉めてもらえますか。
+山の向こうに夕日が沈んでいった。
+現場で使用する部品をリストにまとめます。
+機械の状態を記録するために表を作りました。
+監督は午前と午後に一回ずつ見回る。
+お客様から商品の到着について問い合わせがあった。
+画面に表示される番号を入力してください。
+問題点を明らかにするため関係者に聞き取りを行った。
+小さな川が町の中心を流れている。
+次の停車駅は品川です。
+The queue grew longer as the doors opened for the concert.
+Our lab publishes a short report at the end of each month.
+The sensor is connected to a board using a short cable.
+For the next step, select a file and enter its name.
+Two straight lines in the plane may intersect at a point.
+The room is empty except for a chair and a small desk.
+The manager was responsible for the annual inspection.
+A long bridge connects the island with the mainland.
+Her family has lived here for several generations.
+Many students are learning to write programs in Python.
+We found the missing document in the wrong folder.
+The car slowed down as it approached the traffic light.
+What are the main differences between the two methods?
+Please prepare a short summary for our weekly meeting.
+This is the first sentence of the second paragraph.
+A simple model can explain some of the observations.
+In this chapter we discuss the basic ideas of probability.
+Each box contains two small metal parts and a label.
+Different materials may have different thermal properties.
+The machine can be controlled from the front panel.
+Before sunset, the doctor took a break at home.
+Last week, the engineer drew a map at home.
+Last week, the nurse closed the window in town.
+Yesterday, the nurse read the news by the river.
+Yesterday, the librarian closed the window near the bridge.
+Yesterday, the architect told a story by the sea.
+Last week, the driver drew a map at home.
+This morning, the artist ate lunch by the river.
+Last week, the architect told a story in town.
+Last week, the student found a key in town.
+This morning, the nurse read the news in the park.
+Last summer, the nurse checked the clock near the bridge.
+Before sunset, the architect opened the door by the river.
+This morning, the driver checked the clock on the train.
+Before sunset, the captain took a break by the river.
+Last week, the student found a key by the sea.
+Before sunset, the librarian told a story at the museum.
+This afternoon, the editor read the news at the station.
+During the trip, the doctor closed the window at home.
+This afternoon, the architect closed the window at the museum.
+After the storm, the driver told a story at home.
+This morning, the editor made a call at the station.
+Before sunset, the student wrote a note at the station.
+This afternoon, the neighbor told a story at the station.
+In the evening, the neighbor checked the clock in town.
+Last summer, the driver took a break by the river.
+Last week, the reporter took a break at the museum.
+On Monday, the architect wrote a note by the river.
+This afternoon, the neighbor took a break at the office.
+Before sunset, the student closed the window at the office.
