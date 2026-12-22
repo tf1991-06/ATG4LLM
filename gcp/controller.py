@@ -77,11 +77,19 @@ class Config:
         expected = {
             'GITHUB_REPOSITORY_ID': '1505498751', 'GITHUB_REPOSITORY_OWNER_ID': '47975273',
             'GITHUB_ACTOR_ID': '47975273', 'GITHUB_TRIGGERING_ACTOR': 'tf1991-06',
-            'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_REF': 'refs/heads/main',
+            'GITHUB_REF': 'refs/heads/main',
             'GITHUB_WORKFLOW_REF': 'tf1991-06/ATG4LLM/.github/workflows/atg-gcp.yml@refs/heads/main',
         }
         for key, value in expected.items():
             require(env.get(key) == value, 'Unauthorized launch context: ' + key)
+        event = env.get('GITHUB_EVENT_NAME')
+        if event == 'push':
+            policy = env.get('ATG_REQUESTS')
+            require(policy in ('private', 'summary') and env.get('GITHUB_RUN_ATTEMPT') == '1',
+                    'Request mode is not enabled or a rerun was requested')
+            require(env.get('ATG_PUBLIC') != 'true' or policy == 'summary', 'Publication not authorized')
+        else:
+            require(event == 'workflow_dispatch', 'Invalid event')
         run, attempt = env.get('GITHUB_RUN_ID', ''), env.get('GITHUB_RUN_ATTEMPT', '')
         require(all(re.fullmatch('[1-9][0-9]{0,19}', x) for x in (run, attempt)), 'Invalid run identity')
         self.run = run + '-' + attempt

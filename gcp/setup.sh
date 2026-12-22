@@ -37,10 +37,11 @@ issuer = "https://token.actions.githubusercontent.com"
 mapping = {"google.subject": "assertion.repository_id + '-' + assertion.actor_id",
            "attribute.repository_id": "assertion.repository_id"}
 claims = {"repository_id": repo_id, "repository_owner_id": owner_id,
-          "actor_id": owner_id, "event_name": "workflow_dispatch",
+          "actor_id": owner_id,
           "workflow_ref": workflow, "ref": "refs/heads/main",
           "runner_environment": "github-hosted"}
 condition = " && ".join(f"assertion.{k} == '{v}'" for k, v in claims.items())
+condition += " && (assertion.event_name == 'workflow_dispatch' || assertion.event_name == 'push')"
 permissions = set("""
 compute.projects.get compute.regions.get compute.zones.get compute.zoneOperations.get
 compute.machineTypes.get compute.networks.get compute.subnetworks.get

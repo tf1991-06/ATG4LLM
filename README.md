@@ -14,7 +14,7 @@ The optional group cost multiplies the half-perimeter of three normalized Gram m
 
 [Setup in Japanese](gcp/README.ja.md) · [GitHub Actions](https://github.com/tf1991-06/ATG4LLM/actions/workflows/atg-gcp.yml)
 
-The optional GPU workflow compares five retention targets on four Qwen3.5 sizes. It updates the MLP down projection in every text block without backpropagation. Ordinary pushes run offline tests only. An owner-initiated dispatch with explicit confirmation can start one billable VM after you configure keyless authentication. Raw results stay in a private Cloud Storage bucket. This follow-up is separate from the reference results below.
+The optional GPU workflow compares five retention targets on four Qwen3.5 sizes. It updates the MLP down projection in every text block without backpropagation. Ordinary pushes run offline tests only. After keyless setup, the owner can confirm one billable VM through manual dispatch or an opt-in, single-file request on main. Raw results stay in a private Cloud Storage bucket. This follow-up is separate from the reference results below.
 
 ## What changed in v1.2
 
