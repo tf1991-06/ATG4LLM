@@ -4,11 +4,25 @@
 
 Takuya Fukatsu, Proxima Technology Inc.
 
-[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [0.8B experiment](experiment/README.md) · [2B, 4B and 9B experiments](scale/README.md) · [Cross-size results](scale/reference/) · [Retention follow-up](retention/README.md)
+[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [0.8B experiment](experiment/README.md) · [2B, 4B and 9B experiments](scale/README.md) · [Cross-size results](scale/reference/) · [Retention follow-up](retention/README.md) · [Sequential learning](sequential/README.md)
 
 This project tests forward-only adaptation of Qwen3.5 on short, structured SST-2 answers. One supervised pass collects local statistics in every text block. A second stage ranks groups of columns in the final MLP and solves a restricted ridge problem. The model keeps its original architecture. The code uses no backpropagation.
 
 The optional group cost multiplies the half-perimeter of three normalized Gram matrices by a clipped log participation ratio. It is a heuristic inspired by [arithmetic tensor geometry](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/README.md). The original wire bound supplies no guarantee for learning or retention.
+
+## What changed in v1.3
+
+I compared seven ways to retain the first of three classification tasks on Qwen3.5-0.8B. All methods update the MLP down projection in each of the 24 text blocks without backpropagation. Each stores three FP32 targets per old input and block. Frozen classifiers at layers 8, 16 and 23 measure how often an initially correct prediction survives both later tasks.
+
+| Three replay targets | New task, full vocabulary | New task, legal choices | First-task probe retention |
+|---|---:|---:|---:|
+| C · Three relative code logits | 51.17% | 59.85% | 56.79% |
+| F · Class margin, triangle area, format margin | 51.26% | 59.90% | 56.24% |
+| G · Class margin, correct-code logit, format margin | 51.26% | 59.90% | 56.29% |
+
+F and G agreed on correctness in every one of 2,304 later-task decisions under each scoring rule. The retention difference (F minus G) was −0.05 percentage points, with a multiplicity-adjusted interval of [−0.34, +0.30]. The comparison did not establish a benefit from spending one of the three values on area. Only F and G encode an old class label in the first value. The 9 KiB budget covers the replay targets alone.
+
+[Study protocol and results](sequential/) · [CPU training](sequential/train/) · [Offline statistical check](sequential/analysis/) · [Update equations in code](sequential/method/)
 
 ## Run the separate continual-learning comparison on Google Cloud
 
@@ -18,7 +32,7 @@ The optional GPU workflow compares five retention targets on four Qwen3.5 sizes.
 
 ## What changed in v1.2
 
-We held the selected columns fixed in Qwen3.5-0.8B and compared two ways to weight the same 64 protection passages. Adding the Gram half-perimeter to the log participation rule reduced mean next-token loss on two sets of windows. Both versions had higher loss than the unadapted model. The intervals for the share of originally correct predictions retained include zero in both panels.
+I held the selected columns fixed in Qwen3.5-0.8B and compared two ways to weight the same 64 protection passages. Adding the Gram half-perimeter to the log participation rule reduced mean next-token loss on two sets of windows. Both versions had higher loss than the unadapted model. The intervals for the share of originally correct predictions retained include zero in both panels.
 
 | Evaluation text | Targets | NLL difference, nats/token | Retention difference, pp |
 |---|---:|---:|---:|
@@ -70,6 +84,8 @@ Both corpus probes use the first 16 next-token targets per selected line with th
 
 ## Verify without a model
 
+Run `python sequential/analysis/reproduce.py` with NumPy 2.3.5 to check the seven conditions in Table 10, all 42 acquisition checks and four primary retention comparisons.
+
 Run `python retention/verify.py` to check the [follow-up tables](retention/reference/) against their component counts and domain scores. The [new runner](retention/README.md) rebuilds the fits, evaluations and intervals. Use the [post-hoc audit](retention/audit/README.md) for the 2B, 4B and 9B comparisons.
 
 Run `python scale/verify.py` from the repository root to check the 47 fitted conditions, 48 contrasts and 216 pilot group scores for 2B, 4B and 9B using only the Python 3.12 standard library. The [public tables](scale/reference/) contain aggregate results. The full rerun produces the per-example observations required to recompute confidence intervals.
@@ -114,6 +130,8 @@ pdflatex -halt-on-error main.tex
 pdflatex -halt-on-error main.tex
 ```
 
+The [submission metadata](paper/submission.txt) contains the plain-text abstract. Run `python paper/package_arxiv.py` from the repository root to create a source-only ZIP in the working directory.
+
 ## Attribution and scope
 
-The [software](LICENSE) is licensed under MIT. The [paper and figures](paper/LICENSE.md) are CC BY 4.0. The [larger Qwen checkpoints](scale/code/fetch_weights.py), [AG News](https://huggingface.co/datasets/fancyzhx/ag_news), [0.8B Qwen checkpoint](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17), [GLUE SST-2](https://huggingface.co/datasets/stanfordnlp/sst2), [processed PTB](https://github.com/wojzaremba/lstm) and [WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext) retain their respective terms. See the manuscript for the use of generative AI in method development, implementation, execution, analysis and writing.
+The [software](LICENSE) is licensed under MIT. The [paper and figures](paper/LICENSE.md) are CC BY 4.0. The [larger Qwen checkpoints](scale/code/fetch_weights.py), [AG News](https://huggingface.co/datasets/fancyzhx/ag_news), [0.8B Qwen checkpoint](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17), [GLUE SST-2](https://huggingface.co/datasets/stanfordnlp/sst2), [processed PTB](https://github.com/wojzaremba/lstm), [TREC questions](https://cogcomp.seas.upenn.edu/Data/QA/QC/) and [WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext) retain their respective terms. See the manuscript for the use of generative AI in method development, implementation, execution, analysis and writing.

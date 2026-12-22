@@ -1,0 +1,143 @@
+\section{Does triangle area help preserve a frozen classifier?}
+\label{sec:sequential}
+A permutation of answer columns preserves the Gram matrix of the scores
+even when it reverses the predicted class. To make this distinction
+measurable, I paired a geometric target with two signed score differences
+and tested how much the geometric term contributed at fixed storage.
+I used a separate sequential learning protocol at 0.8B. The letters A--G
+in this section identify sets of targets, independent of the penalties in
+Section~\ref{sec:followup}.
+
+\subsection{A three-value memory}
+\paragraph{Tasks and sequences.}
+I asked for one answer code after a prompt containing up to 14 tokens
+of a review, news item or question. I used SST-2 sentiment (S, two codes),
+AG News topic (N, four codes) and four TREC answer types
+(Q, description, human, location and number)~\cite{sst,glue,agnews,trec}.
+Each of three disjoint draws provided 64 training examples per task.
+I crossed these draws with the orders SNQ, NQS and QSN. All seven methods
+started from the same first-task checkpoint within each of the nine paths.
+I reused the five earlier fits per path (A--E) and trained two more
+(F and G) per path, for 63 evaluations with shared test items.
+
+\paragraph{Signed targets.}
+At each layer I applied the frozen final normalization and vocabulary
+projection to the hidden state at the last prompt position. Write $z_j$
+for the resulting logit of token $j$, $L$ for the set of legal code tokens,
+and $y\in L$ for the correct code. I tracked
+\[
+ m=z_y-\max_{j\in L\setminus\{y\}} z_j,
+ \qquad
+ u=\max_{j\in L} z_j-\max_{j\notin L} z_j .
+\]
+A positive $m$ means the gold code outscores every legal rival. A positive $u$ means a legal answer beats every token outside $L$. For an eight-position window ending at the prompt
+boundary, let $V$, $H$ and $Z$ contain the inputs to the MLP down
+projection, the block outputs and their four code logits, respectively.
+I used all four columns of $Z$ even for the binary task. For each matrix
+$X$ I formed a centered Gram matrix $K_X=JXX^\top J$ with
+$J=I-\mathbf{1}\mathbf{1}^\top/8$ and divided it by its Frobenius norm
+when nonzero. The three pairwise Frobenius distances $a,b,c$ between
+these normalized matrices give
+\[
+ s=(a+b+c)/2,\qquad S_\triangle=\sqrt{\max\{0,s(s-a)(s-b)(s-c)\}} .
+\]
+F stores $(m,S_\triangle,u)$ and G stores $(m,z_y,u)$. This comparison
+exchanges an eight-position statistic for a one-position score while
+holding the two margins fixed as targets. A column swap can change $m$
+and preserve both $S_\triangle$ and $u$.
+
+\paragraph{Accounting.}
+I replayed 32 inputs from the first task at stage two and 16 from each
+earlier task at stage three. Each input had three FP32 targets per block,
+or $32\times24\times3\times4=9{,}216$ bytes in total. For F and G the first
+float stored $k_y+1/2+\arctan(m/4)/\pi$ with zero-based class index $k_y$.
+Decoding recovered every class and incurred a maximum absolute margin
+error below $7.4\times10^{-5}$. This gives F and G access to old labels
+within the same byte count as A--E. The count excludes input IDs, shared
+bases, weights, temporary activations and current-task targets.
+
+\paragraph{Local correction.}
+I changed only the MLP down projection in each of 24 blocks.
+For blocks 1--23 I fit a local ridge update toward centered class
+directions. In block 24 I interpolated the last-position hidden states
+of a single-task model on 64 training and 48 unlabeled calibration inputs.
+After each proposed update I sought a correction in the span of four
+code directions, three random axes and three principal axes estimated
+from 128 WikiText inputs. I projected replay features onto the null
+space of the 112 current input rows to leave their local predictions
+unchanged. I linearized the targets locally, using analytic derivatives
+for active scores and centered differences for geometry. I normalized
+each Jacobian row and its residual by the same row norm, solved a ridge
+system with penalty 0.012, and accepted the first step that reduced the
+scaled residual over seven successive scales from 1 to $1/64$.
+The correction could use at most 3\% of the proposal's Frobenius norm
+in blocks 1--23 and 0.3\% in block 24. I propagated the changed states
+forward without differentiating through any decoder block.
+
+\subsection{Acquisition and first-task retention}
+\paragraph{Evaluation.}
+I measured accuracy on 128 held-out examples immediately after each of
+tasks two and three. I scored the highest logit over the full vocabulary
+and over the legal codes. For each method pair I required both paired
+90\% intervals to lie within $\pm1$ percentage point (pp). All 21 pairs
+passed in both scoring modes. F and G agreed on correctness in every
+one of the $9\times2\times128=2{,}304$ evaluations in each mode.
+
+For each path I fit a linear ridge classifier at layers 8, 16 and 23 on
+128 first-task examples after stage one. I froze each classifier and its
+preprocessing. The classifiers had no role in adaptation. Among a separate
+192 first-task examples, I measured the fraction of initially correct
+classifications still correct after stage three. I averaged these conditional
+rates equally over the 27 path--layer combinations. Mean probe accuracy was 72.49\% after stage one. After stage three it was
+48.57\% for F and 48.59\% for G.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Three targets per input and layer at 0.8B. The first two numeric
+columns give immediate accuracy on later tasks (\%). The last two give
+first-task retention (\%) for frozen classifiers and for the model's
+full-vocabulary prediction. Each readout uses its own initial correct set.}
+\label{tab:sequential}
+\vspace{4pt}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Acquisition} & \multicolumn{2}{c}{Retention}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+ & Stored values & Full & Legal & Probe & Model\\
+\midrule
+A & Random projections & 51.22 & 59.77 & 55.49 & 43.19\\
+B & Principal components & 51.22 & 59.72 & 55.62 & 42.99\\
+C & Three code logits relative to code A & 51.17 & 59.85 & 56.79 & 41.75\\
+D & Triangle edges $a,b,c$ & 51.43 & 59.98 & 55.69 & 43.63\\
+E & $s$, $S_\triangle$, hidden participation ratio & 51.35 & 59.81 & 55.71 & 43.56\\
+F & $m$, $S_\triangle$, $u$ & 51.26 & 59.90 & 56.24 & 42.25\\
+G & $m$, $z_y$, $u$ & 51.26 & 59.90 & 56.29 & 42.26\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Paired contrasts.}
+Before fitting F and G I specified four comparisons for probe retention.
+I resampled the three training draws as shared blocks and the evaluation
+items within task and class, preserving pairings across methods and layers.
+I kept the tasks, orders and fitted probes fixed. I used 10,000 bootstrap
+replicates and two-sided 98.75\% percentile intervals with a Bonferroni
+adjustment for the four comparisons. With only three training draws and reused evaluation examples, these
+intervals give limited evidence about new tasks or training samples.
+
+F minus G was $-0.05$ pp $[-0.34,+0.30]$ (Table~\ref{tab:sequential}).
+Of 3,758 initially correct decisions counting repeated items across
+paths and layers, four survived only under F and six only under G.
+F minus D was $+0.54$ pp $[-0.23,+1.33]$ and F minus E was
+$+0.53$ pp $[-0.22,+1.27]$. Only F minus C excluded zero,
+at $-0.56$ pp $[-1.29,-0.06]$. C preserves every pairwise code difference,
+whereas $m$ tracks only the strongest rival. C led on probe retention,
+while D led on model retention.
+
+\paragraph{How much did the updates change?}
+All 864 local corrections across F and G reached their norm limits within 0.01\%.
+The final weight changes differed in all 216 paired blocks. Averaging
+over paths, $\|\Delta_F-\Delta_G\|_F/\|\Delta_F\|_F$ was 0.94\%.
+These small differences leave little evidence for a benefit from
+spending the third value on area under the tested limits.

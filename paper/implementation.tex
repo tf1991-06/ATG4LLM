@@ -2,24 +2,24 @@
 \label{app:implementation}
 
 \paragraph{Common pass.}
-We collect statistics at the five positions predicting the answer tokens, using
+I collect statistics at the five positions predicting the answer tokens, using
 gold prefixes. All layers see activations from the original model during this
-pass. We apply the updates together and recompute features for the final fit.
+pass. I apply the updates together and recompute features for the final fit.
 There are $n=1{,}280$ prediction positions and $k=6$ distinct target tokens
 across both answers. For the one-hot target matrix $Y$ define
 $P=\operatorname{diag}(Y^\top\mathbf{1})^{-1}Y^\top$, so that $PU$ averages
-rows of $U$ by target token. We write $C(U)$ for column centering,
+rows of $U$ by target token. I write $C(U)$ for column centering,
 $s(U)$ for columnwise root-mean-square values floored at $10^{-8}$,
 $N(U)$ for rowwise unit normalization, and $\sigma$ for rowwise softmax.
 
-We alternate negative and positive examples, preserving the hash order within
+I alternate negative and positive examples, preserving the hash order within
 each class. For each consecutive block $U_b$ of 32 examples (160 positions),
-we whiten the local input in sample space. With $V=C(U_b)$ and $M=VV^\top$,
+I whiten the local input in sample space. With $V=C(U_b)$ and $M=VV^\top$,
 \[
   \mathcal W(U_b)=\left(M+0.08\max\{\operatorname{tr}(M)/160,10^{-12}\}I
                  \right)^{-1/2}V .
 \]
-We concatenate blocks in their original order to form $\mathcal W(U)$.
+I concatenate blocks in their original order to form $\mathcal W(U)$.
 The inverse square root uses a double-precision eigendecomposition.
 
 \paragraph{Dense projections.}
@@ -49,7 +49,7 @@ $\max\{\langle A_{0,i},B_{0,i}\rangle,10^{-4}\}$ to get $\bar B_0$.
 The tied update is $0.40Q_E^\top\bar B_0$.
 
 Each depthwise four-tap kernel receives a local correlation update. For
-each channel and lag, we compute the correlation across target-token means
+each channel and lag, I compute the correlation across target-token means
 between the lagged input and the preactivation convolution response.
 The tensor of correlations is scaled to $0.0015$ times the kernel norm,
 then $1.5\times10^{-5}$ times the original kernel is subtracted.
@@ -57,7 +57,7 @@ For normalization scales and recurrent scalar parameters, let $V$ be the
 local per-position channel magnitudes (RMS across heads where applicable),
 $m=\log\max\{\operatorname{RMS}_{\rm rows}(V),10^{-10}\}$, and
 $b=s_0(C(PV))/(\operatorname{mean}_{\rm rows}(PV)+10^{-8})$, with $s_0$
-the same RMS as $s$ without a floor. We add
+the same RMS as $s$ without a floor. I add
 $0.00035\tanh(\bar m-m+0.25(b-\bar b))$, with bars denoting means across
 channels. The recurrent log-rate and time-step bias use the absolute
 log-decay and the sigmoid write gate, respectively. When a nonzero local
@@ -70,7 +70,7 @@ Using the updated model, let $X$ be the training input to the last MLP
 down-projection and $H$ the corresponding hidden state after the residual
 addition, before final normalization. Let $E_*$ contain the updated tied
 embedding rows for $I_*$. With $Z_*=\operatorname{RMSNorm}(H)E_*^\top$,
-we set $A=3N(E_*)^\top$ and form the regression target
+I set $A=3N(E_*)^\top$ and form the regression target
 \[
   T_*=Y-0.12\,\sigma_{\neg Y}(Z_*/2)
       +0.12\left[Y-\sigma(Z_*/2)+\mathbf{1}_n\mathbf{1}_k^\top/k\right].
@@ -78,13 +78,13 @@ we set $A=3N(E_*)^\top$ and form the regression target
 Here $\sigma_{\neg Y}$ excludes the correct token before softmax. This
 six-token target is used only for fitting. For a set of columns $J$,
 $X_J$ denotes the restricted training inputs and $U_J$ the corresponding
-inputs at 988 auxiliary positions. We solve
+inputs at 988 auxiliary positions. I solve
 \[
  B_J=\arg\min_B\left\{
   \|X_JB^\top-T_*\|_F^2+\|U_JB^\top\|_F^2+
   \frac{0.003\|X_J\|_F^2}{n}\|B\|_F^2\right\}.
 \]
-We use double-precision Cholesky solves and store the factors in FP32.
+I use double-precision Cholesky solves and store the factors in FP32.
 Writing $d=\|AB_{\rm all}\|_F\simeq4.93951$, the additional change on
 columns $J$ is $td\,AB_J/\|AB_J\|_F$ and is zero elsewhere. Each
 single-group pilot uses $t=0.5$. The selected four groups are refitted
@@ -94,13 +94,13 @@ matrix, up to floating-point precision. Both arms use the same common pass.
 \paragraph{Exploratory tests for the larger models.}
 For a paired difference written as $\widehat\Delta=\sum_g a_g/\sum_g b_g$,
 let $a_g$ and $b_g$ be the numerator and denominator contributions
-of cluster $g$. We used the Euclidean norm of the vector of scores
+of cluster $g$. I used the Euclidean norm of the vector of scores
 $\sqrt{G/(G-1)}(a_g-\widehat\Delta b_g)/\sum_j b_j$ as a standard error
 and $G-1$ degrees of freedom for $G$ articles or news rows. For the
-six-cell mean we first summed the scores of shared clusters across
+six-cell mean I first summed the scores of shared clusters across
 checkpoints, dividing by six, and used the smallest cell degrees of
 freedom. The 84 contrasts comprise 72 individual comparisons and 12
 averages. The additional 180 tests cover three protection contrasts,
 six size--corpus pairs and ten outcomes or subsets. For a single cell
-with fewer than ten changing clusters or zero estimated variance, we
+with fewer than ten changing clusters or zero estimated variance, I
 skipped the test and counted it as $p=1$ in the adjustment.

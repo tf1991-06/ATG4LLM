@@ -1,18 +1,18 @@
 \section{Scaling the experiment to 2B, 4B and 9B}
 \label{sec:extension}
 
-We ran the same two stages on three larger Qwen3.5 checkpoints~\cite{qwenlarge}.
+I ran the same two stages on three larger Qwen3.5 checkpoints~\cite{qwenlarge}.
 All text blocks contributed to the common update, with 320, 426 and 427
-parameter tensors at 2B, 4B and 9B, respectively. We converted the original
+parameter tensors at 2B, 4B and 9B, respectively. I converted the original
 BF16 weights to FP32 one layer at a time. At 9B the input embedding and
-output matrix are untied. We applied the embedding rule to each separately
-and used the output rows in the final fit. We retained four groups of 128
+output matrix are untied. I applied the embedding rule to each separately
+and used the output rows in the final fit. I retained four groups of 128
 columns from 48, 72 and 96 candidates, respectively. The all-column norms
 $d$ in Eq.~\eqref{eq:norm} were 3.613, 1.814 and 0.796.
 
 \subsection{Changes to the protocol}
 
-We used a single common split across the three sizes. In each sentiment class,
+I used a single common split across the three sizes. In each sentiment class,
 the first 256 examples in hash order entered training and the next 96 entered
 development. This gives 512 training answers (2,560 token targets) and
 192 development answers. The larger training set includes the original 0.8B
@@ -23,23 +23,23 @@ limit inference about the effect of model size alone.
 \paragraph{Exploratory scale extension.}
 With the original ceiling $t=2$, the highest common training count at 2B was
 only 8/512. After observing this result and before scoring the larger models
-on the evaluation sets, we added a search rule. If a comparison could not
-match at least 410 correct training answers within the original grid, we
-extended its upper limit to 16 at the same spacing of 0.005. We kept the
+on the evaluation sets, I added a search rule. If a comparison could not
+match at least 410 correct training answers within the original grid, I
+extended its upper limit to 16 at the same spacing of 0.005. I kept the
 original tie-breaks. For the equal-scale comparison alone, if no such match
-existed, we minimized the count gap where both counts reached 410, then
+existed, I minimized the count gap where both counts reached 410, then
 maximized the smaller count, minimized the development gap and took the
 smallest scale. This fallback was needed for 9B group selection. The primary
 comparison still matches training counts exactly.
 
 \paragraph{Language modeling.}
-We scored 16 next tokens per prefix on WikiText-2 Raw~\cite{wiki} and
-AG News~\cite{agnews} test text. We excluded the 256 WikiText prefixes
+I scored 16 next tokens per prefix on WikiText-2 Raw~\cite{wiki} and
+AG News~\cite{agnews} test text. I excluded the 256 WikiText prefixes
 used earlier and sampled news rows equally across the four categories
-without giving category labels to the model. We removed duplicate 17-token
+without giving category labels to the model. I removed duplicate 17-token
 prefixes and lines with \unk{}. Each smaller sample was nested in the
 corresponding larger one. To limit the cost of evaluating the original
-models, we measured $R$ on a subset of the prefixes used for NLL
+models, I measured $R$ on a subset of the prefixes used for NLL
 (Table~\ref{tab:extent}). The paired 95\% percentile intervals use 10,000
 draws of WikiText articles, news rows or SST examples. They condition on
 the fitted models and omit multiplicity corrections.
@@ -66,14 +66,14 @@ Size & NLL prefixes & $R$ prefixes & Wiki articles (NLL/$R$) & Wiki eligible & N
 \paragraph{Answers and formatting.}
 The common pass alone produced zero five-token matches at all three
 sizes. The final fit produced 764 to 831 matches in the primary comparisons
-(Table~\ref{tab:scalefits}). We evaluated both answer branches, taking the
+(Table~\ref{tab:scalefits}). I evaluated both answer branches, taking the
 unrestricted vocabulary argmax at every visited prefix and stopping on
 departure from the two paths. On a fixed random subset of 128 reviews,
 all original models began every answer with two newlines. A post-hoc check
 accepted this prefix and scored through the period. The original models
 then answered 0, 2 and 121 items correctly at 2B, 4B and 9B. A
 \texttt{<think>} tag followed the newlines on 128, 126 and 3 items,
-respectively. We did not evaluate answers after reasoning. At 9B, 125
+respectively. I did not evaluate answers after reasoning. At 9B, 125
 outputs followed a sentence of either polarity with \texttt{<|endoftext|>}
 in place of the requested terminator. On the same items the original
 two-label counts were 104, 121 and 122. The equal-scale baseline/product
@@ -157,17 +157,17 @@ not isolate a benefit from the half-perimeter.
 \subsection{Weighting protection examples}
 \label{sec:protection}
 
-As an alternative use of the geometry, we fixed the baseline's columns
+As an alternative use of the geometry, I fixed the baseline's columns
 $J$ and added $4\sum_{i=1}^{64} w_i\|V_i B^\top\|_F^2$ to the restricted
 ridge objective in Appendix~\ref{app:implementation}. Each $V_i$ holds
-16 rows of selected inputs from one auxiliary text. We took one passage
+16 rows of selected inputs from one auxiliary text. I took one passage
 from each of 32 WikiText validation articles and eight training rows per
 AG News class. These passages share the evaluation domains but use
-separate splits. We computed the same cost $c_i=h_i\ell_i$ across the
+separate splits. I computed the same cost $c_i=h_i\ell_i$ across the
 16 positions, using $V_i$, the residual states and the six answer-token
 logits of $\theta_c$ as the three sites. The participation ratio comes
 from $V_i$. For $z_i$ equal to the standardized $\log c_i$ across
-passages, we set $w_i\propto\exp(\operatorname{clip}(-z_i,-1.5,1.5))$
+passages, I set $w_i\propto\exp(\operatorname{clip}(-z_i,-1.5,1.5))$
 with mean one. This gives greater protection to low-cost passages. The
 control used $w_i=1$.
 

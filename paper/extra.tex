@@ -1,5 +1,5 @@
 \section{When does the perimeter change the fit?}
-Table~\ref{tab:budgets} includes every budget at which adding the half-perimeter to the clipped log participation term changes the selected set. It uses the same 28 pilot evaluations at each budget. We report the original, unmasked PTB metric to allow comparison with Table~\ref{tab:components}. The one-group result illustrates why averaging across budgets can be misleading. The product and baseline both select group 1, while clipped log participation selects group 0 and yields much higher perplexity. This single outcome would dominate the mean PPL difference. At budgets 13, 20, 21 and 26, both rules achieve 240 training successes, with at most one validation success separating them.
+Table~\ref{tab:budgets} includes every budget at which adding the half-perimeter to the clipped log participation term changes the selected set. It uses the same 28 pilot evaluations at each budget. I report the original, unmasked PTB metric to allow comparison with Table~\ref{tab:components}. The one-group result illustrates why averaging across budgets can be misleading. The product and baseline both select group 1, while clipped log participation selects group 0 and yields much higher perplexity. This single outcome would dominate the mean PPL difference. At budgets 13, 20, 21 and 26, both rules achieve 240 training successes, with at most one validation success separating them.
 
 \begin{table}[htbp]
 \centering
@@ -31,9 +31,9 @@ Groups & Log & Prod & Log & Prod & Log & Prod & Log & Prod\\
 
 In Section~\ref{sec:followup}, the protection term uses 32 Wikipedia
 passages and eight news passages from each of four classes. For each
-of five random seeds (64125 through 64129), we sampled 24 of those
+of five random seeds (64125 through 64129), I sampled 24 of those
 Wikipedia passages and six news passages per class without replacement.
-We recomputed the weights within each subsample and kept $t=.435$.
+I recomputed the weights within each subsample and kept $t=.435$.
 Table~\ref{tab:sampling} shows every draw. The intervals describe the
 uncertainty from sampling evaluation text conditional on each fitted
 pair. Overlap between the protection sets and reuse of the same
