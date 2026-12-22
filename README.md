@@ -10,6 +10,12 @@ This project tests forward-only adaptation of Qwen3.5 on short, structured SST-2
 
 The optional group cost multiplies the half-perimeter of three normalized Gram matrices by a clipped log participation ratio. It is a heuristic inspired by [arithmetic tensor geometry](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/README.md). The original wire bound supplies no guarantee for learning or retention.
 
+## Run the separate continual-learning comparison on Google Cloud
+
+[Setup in Japanese](gcp/README.ja.md) · [GitHub Actions](https://github.com/tf1991-06/ATG4LLM/actions/workflows/atg-gcp.yml)
+
+The optional GPU workflow compares five retention targets on four Qwen3.5 sizes. It updates the MLP down projection in every text block without backpropagation. Ordinary pushes run offline tests only. An owner-initiated dispatch with explicit confirmation can start one billable VM after you configure keyless authentication. Raw results stay in a private Cloud Storage bucket. This follow-up is separate from the reference results below.
+
 ## What changed in v1.2
 
 We held the selected columns fixed in Qwen3.5-0.8B and compared two ways to weight the same 64 protection passages. Adding the Gram half-perimeter to the log participation rule reduced mean next-token loss on two sets of windows. Both versions had higher loss than the unadapted model. The intervals for the share of originally correct predictions retained include zero in both panels.

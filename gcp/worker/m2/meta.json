@@ -1,0 +1,18 @@
+{
+  "id": "Qwen/Qwen3.5-2B",
+  "sha": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "siblings": [
+    {
+      "rfilename": "model.safetensors-00001-of-00001.safetensors",
+      "lfs": {
+        "sha256": "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1"
+      }
+    },
+    {
+      "rfilename": "tokenizer.json",
+      "lfs": {
+        "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+      }
+    }
+  ]
+}

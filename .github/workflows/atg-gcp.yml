@@ -1,0 +1,110 @@
+name: ATG · Qwen on Google Cloud
+run-name: ATG · ${{ inputs.mode || 'offline tests' }} · ${{ github.actor }}
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/atg-gcp.yml
+      - gcp/**
+      - tests/test_*.py
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: 'check = read-only preflight. run = one paid VM, automatic deletion after at most 3h.'
+        required: true
+        default: check
+        options: [check, run]
+      gpus:
+        type: choice
+        description: 'A100 80GB count. auto uses available quota up to two.'
+        required: true
+        default: auto
+        options: [auto, '1', '2']
+      zone:
+        type: choice
+        description: 'Iowa zone. Quota does not guarantee physical capacity.'
+        required: true
+        default: us-central1-a
+        options: [us-central1-a, us-central1-c]
+      confirm:
+        description: 'For a paid run only, type RUN-ONCE. Check pricing first. No hard dollar cap.'
+        type: string
+        required: false
+        default: ''
+      publish_summary:
+        description: 'Publish aggregate CSV files as a PUBLIC GitHub artifact for 7 days.'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check scripts and simulate the controller without cloud credentials
+        run: |
+          for f in gcp/*.sh gcp/worker/*.sh; do bash -n "$f"; done
+          python3 -m compileall -q gcp
+          python3 -m unittest discover -s tests -v
+          python3 gcp/controller.py package
+  cloud:
+    needs: test
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1505498751' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '47975273' &&
+      github.triggering_actor == 'tf1991-06'
+    concurrency:
+      group: atg-gcp-one-vm
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    env:
+      ATG_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      ATG_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
+      ATG_MODE: ${{ inputs.mode }}
+      ATG_GPUS: ${{ inputs.gpus }}
+      ATG_ZONE: ${{ inputs.zone }}
+      ATG_CONFIRM: ${{ inputs.confirm }}
+      ATG_PUBLIC: ${{ inputs.publish_summary }}
+      CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reject incomplete configuration before authentication
+        run: python3 gcp/controller.py config
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: projects/${{ vars.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/atg-gh/providers/atg-actions
+          service_account: atg-launcher@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Check quota and run only on explicit confirmation
+        id: execute
+        timeout-minutes: 182
+        run: python3 -u gcp/controller.py execute
+      - name: Remove only the VM owned by this attempt
+        if: always() && inputs.mode == 'run' && steps.execute.outcome != 'skipped'
+        timeout-minutes: 6
+        run: python3 -u gcp/controller.py cleanup
+      - name: Publish only opt-in aggregate tables
+        if: success() && inputs.mode == 'run' && inputs.publish_summary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atg-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/atg-public/*.csv
+          if-no-files-found: error
+          retention-days: 7
