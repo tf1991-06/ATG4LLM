@@ -30,7 +30,7 @@ def inputs():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", nargs="?", type=Path, default=Path("ATG4LLM_v1.3_arXiv.zip"))
+    parser.add_argument("archive", nargs="?", type=Path, default=Path("ATG4LLM_v1.4_arXiv.zip"))
     path = parser.parse_args().archive
     if path.suffix.lower() != ".zip":
         parser.error("provide a ZIP filename")

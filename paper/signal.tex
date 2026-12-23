@@ -1,0 +1,213 @@
+\section{Which failures can geometry detect?}
+\label{sec:signal}
+A frozen classifier can lose a correct prediction even when the language
+model keeps giving the same answer. I tested whether a change in the
+relation between an input and a set of class centroids helps identify
+such failures. I also tested a separate use of the original within-text
+triangle for selecting a task-specific model.
+
+\paragraph{New evaluation panel.}
+I held the nine paths in Section~\ref{sec:sequential} fixed. For each
+task I drew 256 further examples, balanced by class, from the public
+training pool. I retained 5--14 body tokens per input and excluded overlaps
+with the earlier study by normalized text and token prefix. This gave
+768 distinct inputs. Evaluating them at several layers and with different
+training draws creates repeated decisions. I ran each first-task model
+and the corresponding final F and G models on the new inputs. The
+acquisition check still uses the original 2,304 decisions per scoring mode.
+
+After exploration on the earlier data, I recorded two primary comparisons
+locally before examining the new results. I compared a half-perimeter
+with centroid cosine displacement for detecting probe failures under G,
+and the product score with log participation for task identification.
+I used the paired resampling scheme of Section~\ref{sec:sequential} and
+10,000 replicates. I report two-sided 97.5\% percentile intervals to
+account for these two comparisons. The plans were not externally
+registered. The other comparisons in this section are exploratory, with
+descriptive intervals at the same level.
+
+\subsection{A triangle anchored by class centroids}
+At a fixed layer, I RMS-normalized each last-position hidden vector.
+I subtracted the support mean $\mu$ and normalized each class centroid
+to unit length after centering. Let $C$ contain the resulting $k$ rows,
+where $k$ is two or four. I used the original 128 labeled support
+examples and fixed $C$ and $\mu$ throughout the sequence. Let $x_0,x_1$
+be a query's RMS-normalized vectors at stages one and three and
+$v_i=(x_i-\mu)/\|x_i-\mu\|_2$. With the normalized centered Gram map
+from Section~3, I formed
+\[
+ A=\widehat K_{[C\,;\,v_0^\top]},\qquad
+ B=\widehat K_{[C\,;\,v_1^\top]},\qquad
+ T_j=\widehat K_{[I_k\,;\,e_j^\top]} .
+\]
+Brackets here stack rows. Each $T_j$ is an ideal configuration where the
+query coincides with one of $k$ orthogonal class directions. I chose
+$T$ to minimize $\|A-T_j\|_F$ and computed
+\begin{equation}
+ d=\|A-B\|_F,\quad r=\|A-T\|_F,\quad t=\|B-T\|_F,\qquad
+ s_c=(d+r+t)/2 .
+ \label{eq:anchored}
+\end{equation}
+The points in Eq.~\eqref{eq:anchored} compare two states of an input
+with one template. The training target in F uses three views of eight
+positions within a single state.
+
+The centered class means are linearly dependent. For an orthonormal
+basis $U$ of their span, $U^\top v_0$ therefore needs at most three
+coordinates. Together with $C$ and $\|v_0\|_2=1$ these determine every
+entry of the uncentered Gram matrix, including $Cv_0$. I recovered $s_c$
+from FP32 coordinates to within $2.0\times10^{-8}$ on this panel.
+The shared mean, basis, centroids and input identifiers cost extra.
+
+\paragraph{Effect of changing the training target.}
+Replacing the logit with area reduced mean $d$ by 0.25\% relative to G
+(Table~\ref{tab:newpanel}). The mean change had the same sign for all
+three tasks. For probe retention, nine of 5,012 initially correct
+decisions survived only under F and four only under G. The interval
+for retention includes zero. This comparison changes both the inclusion
+of area and the omission of the correct-code logit.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Re-evaluation of the same trained models on fresh first-task
+inputs. Distances use all inputs. Retention conditions on each readout's
+own initial successes. Differences in retention are in percentage points.}
+\label{tab:newpanel}
+\vspace{3pt}
+\begin{tabular}{@{}lrrrc@{}}
+\toprule
+Measure & F (area) & G (logit) & F minus G & 97.5\% interval\\
+\midrule
+Gram displacement $d$ & 0.268395 & 0.269063 & $-0.000667$ & $[-0.001480,-0.000107]$\\
+Centroid cosine shift & 0.554568 & 0.556024 & $-0.001456$ & $[-0.003237,-0.000246]$\\
+Probe retention (\%) & 55.23 & 55.12 & $+0.11$ & $[-0.18,+0.42]$\\
+Legal-code retention (\%) & 45.11 & 44.74 & $+0.37$ & $[-0.12,+1.01]$\\
+Full-vocabulary retention (\%) & 41.97 & 41.69 & $+0.28$ & $[-0.21,+1.01]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detecting a lost prediction under G}
+I ranked initially correct probe decisions by each score and measured
+the area under the receiver operating characteristic curve (AUROC).
+A positive case was incorrect after stage three. The scores use both
+snapshots, without the query label or the probe weights. They identify
+failures retrospectively. I averaged AUROCs equally across the 27
+path--layer combinations.
+
+\paragraph{Primary comparison.}
+Write $q_i=Cv_i$. The anchored half-perimeter gave 0.759 versus 0.741
+for $\|q_1-q_0\|_2$, a difference of $+0.018$ $[-0.003,+0.038]$.
+Hidden displacement $\|v_1-v_0\|_2$ gave 0.706 and randomly permuting
+$s_c$ gave 0.502. A simple combination reached 0.764. For
+$j=\arg\max_a q_{0a}$, I added cosine displacement and the rival margin
+$\max_{a\ne j}q_{1a}-q_{1j}$ after standardizing each over the unlabeled
+batch. When I separated the support into 64 examples for centroids and
+64 others for the probe, the primary scores fell to 0.713 and 0.697.
+
+\paragraph{When the model keeps its answer.}
+Among 2,141 initially correct probe decisions where the model's top
+legal code stayed unchanged, 603 (28.2\%) became probe errors. I compared
+$s_c$ with the Jensen--Shannon divergence between the two softmax
+distributions over legal codes. To accommodate small subsets I weighted
+each cell by its number of lost--retained pairs, with comparisons only
+within cells. The AUROCs were 0.720 and 0.599, a paired difference of
+$+0.121$ $[+0.060,+0.188]$ (Figure~\ref{fig:detection}).
+The margin and displacement combination reached 0.723.
+Agreement on the top code allows the probabilities to change.
+This experiment measures access by a particular frozen reader.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.98\linewidth]{detection.pdf}
+\caption{Detecting lost probe predictions when the model keeps the same
+legal answer. The dashed line marks chance. Logit change uses the norm
+of the difference after centering over legal codes. The last score uses
+unlabeled batch statistics. Intervals describe individual scores.}
+\label{fig:detection}
+\end{figure}
+
+\subsection{Selective correction of a frozen readout}
+A large $s_c$ can reflect pre-existing distance from the template. I
+subtracted that distance to obtain $s_c-r=(d+t-r)/2$. This score vanishes
+when $A=B$. I used the disjoint 64/64 support split and selected the
+51 highest scores among all 256 inputs in each cell, before conditioning
+on initial correctness. For those inputs I passed the following modified
+vector to the frozen probe.
+\[
+ x_1'=x_1+\|x_1-\mu\|_2\,UU^\top(v_0-v_1).
+\]
+This replaces the projected coordinates at the current scale. It requires
+a stored coordinate vector for each revisited input. The model weights stay fixed.
+
+Probe retention was 56.79\% without correction. A uniformly random set
+of 51 gave 59.31\% in expectation. Selecting by $s_c$ gave 61.74\% and
+selecting by $s_c-r$ gave 63.95\%, a gain over random selection of
+$4.64$ pp $[3.07,6.32]$ conditional on the observed selections.
+The simpler score $q_{0j}(q_{0j}-q_{1j})$ gave 64.19\%.
+Correcting all inputs gave 69.44\%.
+
+\paragraph{Transfer to unseen inputs.}
+I also estimated a single translation from 32 earlier inputs and applied
+it to every new query. I stored $U^\top(x_0-\mu)$ and approximated
+the old length for the score by the support median. For each reference set I clipped the
+standardized $s_c$ to $[-3,3]$ and weighted each projected correction
+by the exponential of its negative score. Across six disjoint replay
+sets sharing the same test panel, retention averaged 57.79\% versus
+56.92\% with equal weights. This post hoc variant gained $0.87$ pp
+$[0.08,1.63]$ over equal weighting, but the gain over no correction
+was $1.00$ pp $[-6.34,8.21]$. Weighting by cosine displacement gave
+57.80\%. The six sets do not constitute independent replications.
+
+\subsection{Selecting a task from its input}
+Task identification offers a separate way to use geometry when the
+system retains distinct parameters for each task~\cite{epi}. I replaced the task instructions with the common prefix \texttt{Text:} and suffix \texttt{Code:} and ran the unadapted model once. I used the eight-position $V,H,Z$ of
+Section~\ref{sec:sequential}. Each block supplied the half-perimeter $s$,
+the log participation $\ell=\log_2\max\{2,\operatorname{tr}(\widehat
+K_V)^2\}$, or their product. I standardized each feature on 64 training
+inputs per task and fit a three-way ridge classifier to task IDs with
+a squared-error sum and penalty $0.1n\|W\|_F^2$ on the classifier weights for $n=192$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Task selection on 768 inputs, averaged over three training draws
+(\%). Joint accuracy requires both the task and legal code to be correct.
+The final column compares first-task retention at 60.24\% third-task
+accuracy. The selector uses one scalar per block except in the last row.}
+\label{tab:route}
+\vspace{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Feature & Task accuracy & Joint accuracy & Matched retention\\
+\midrule
+Log participation $\ell$ & 55.21 & 38.24 & 24.20\\
+Product $s\ell$ & 68.40 & 47.22 & 52.98\\
+Half-perimeter $s$ & 72.87 & 51.04 & 61.31\\
+Hidden--logit edge & 75.48 & 51.22 & 65.32\\
+Hidden RMS & 81.21 & 55.38 & 76.35\\
+One random axis & 89.50 & 60.76 & 91.18\\
+One principal axis & 89.54 & 60.63 & 90.36\\
+Three principal axes & 95.05 & 64.11 & 97.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Primary comparison.}
+The product improved task identification by $13.19$ pp
+$[8.20,18.14]$ over log participation alone. The gap persisted on
+430 inputs with exactly 14 body tokens after truncation ($13.21$ pp,
+averaging the three tasks equally). Half-perimeter alone did better
+than the product. A single random or principal projection of the final
+position was stronger still (Table~\ref{tab:route}). The principal axes come from 128 separate WikiText inputs. Task and writing style are confounded.
+
+\paragraph{Matched selection.}
+For a separate comparison, I varied the threshold on the newest task's
+score minus the higher of the other two. Within each path I retained
+90\% of the newest single-task model's correct legal decisions, rounded
+down. Below threshold I selected the better scoring earlier task.
+This uses test correctness to compare operating points. With thresholds
+instead fixed at the lower tenth percentile of the newest task's
+margins on 176 earlier inputs per task, the product gave 61.63\% new-task
+accuracy and 49.51\% first-task retention. Log participation gave
+61.07\% and 21.67\%. Selection requires three separately stored updates
+and an extra forward pass. Retention here is the fraction of initially correct first-task answers recovered by selecting the right model.

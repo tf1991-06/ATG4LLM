@@ -9,6 +9,8 @@ __pycache__/
 *.parquet
 *.zip
 *.npz
+!signal/analysis/panel.npz
+!signal/analysis/drift.npz
 *.log
 *.aux
 *.out

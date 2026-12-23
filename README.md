@@ -4,11 +4,25 @@
 
 Takuya Fukatsu, Proxima Technology Inc.
 
-[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [0.8B experiment](experiment/README.md) · [2B, 4B and 9B experiments](scale/README.md) · [Cross-size results](scale/reference/) · [Retention follow-up](retention/README.md) · [Sequential learning](sequential/README.md)
+[Read the paper](paper/ATG4LLM.pdf) · [LaTeX source](paper/main.tex) · [0.8B experiment](experiment/README.md) · [2B, 4B and 9B experiments](scale/README.md) · [Cross-size results](scale/reference/) · [Retention follow-up](retention/README.md) · [Sequential learning](sequential/README.md) · [Detecting probe failures](signal/README.md)
 
 This project tests forward-only adaptation of Qwen3.5 on short, structured SST-2 answers. One supervised pass collects local statistics in every text block. A second stage ranks groups of columns in the final MLP and solves a restricted ridge problem. The model keeps its original architecture. The code uses no backpropagation.
 
 The optional group cost multiplies the half-perimeter of three normalized Gram matrices by a clipped log participation ratio. It is a heuristic inspired by [arithmetic tensor geometry](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/README.md). The original wire bound supplies no guarantee for learning or retention.
+
+## What changed in v1.4
+
+I evaluated the same three-task models on 768 additional inputs. The new study separates retention during training, detection of lost probe predictions and selection among task-specific models.
+
+| Comparison | Result | Paired 97.5% interval for the difference |
+|---|---:|---:|
+| Probe retention, triangle area versus correct-code logit | 55.23% vs 55.12% | −0.18 to +0.42 pp |
+| Detecting probe errors, anchored half-perimeter versus centroid cosine shift | 0.759 vs 0.741 AUROC | −0.003 to +0.038 |
+| Task identification, product versus log participation | 68.40% vs 55.21% | +8.20 to +18.14 pp |
+
+With the model's top legal code unchanged, 603 of 2,141 initially correct probe decisions became errors. In this exploratory subset, the anchored half-perimeter achieved 0.720 AUROC versus 0.599 for output divergence. A simple combination of centroid shift and rival margin reached 0.723. For task identification, the half-perimeter alone and individual projected features also outperformed the product. The study does not establish a retention gain specific to the triangle.
+
+[Study and limitations](signal/) · [Recompute from compact data](signal/analysis/) · [Run the forward evaluation](signal/forward/) · [Results](signal/reference/)
 
 ## What changed in v1.3
 
@@ -78,6 +92,8 @@ Both corpus probes use the first 16 next-token targets per selected line with th
 
 ## Verify without a model
 
+Run `python signal/analysis/reproduce.py` with NumPy to check Section 10, including Tables 11–12 and the unchanged-answer comparison in Figure 4.
+
 Run `python sequential/analysis/reproduce.py` with NumPy 2.3.5 to check the seven conditions in Table 10, all 42 acquisition checks and four primary retention comparisons.
 
 Run `python retention/verify.py` to check the [follow-up tables](retention/reference/) against their component counts and domain scores. The [new runner](retention/README.md) rebuilds the fits, evaluations and intervals. Use the [post-hoc audit](retention/audit/README.md) for the 2B, 4B and 9B comparisons.
@@ -115,7 +131,7 @@ The first runner performs the shared fit, pilot scoring, accuracy matching, gree
 
 ## Build the paper
 
-The source requires a standard TeX Live installation including Latin Modern, microtype and titlesec. All three figures are included as vector PDFs. Run pdfLaTeX until references stabilize.
+The source requires a standard TeX Live installation including Latin Modern, microtype and titlesec. All four figures are included as vector PDFs. Run pdfLaTeX until references stabilize.
 
 ```bash
 cd paper
@@ -124,7 +140,7 @@ pdflatex -halt-on-error main.tex
 pdflatex -halt-on-error main.tex
 ```
 
-The [submission metadata](paper/submission.txt) contains the plain-text abstract. Run `python paper/package_arxiv.py` from the repository root to create a source-only ZIP in the working directory.
+The [submission metadata](paper/submission.txt) contains the plain-text abstract. Run `python paper/package_arxiv.py` from the repository root to create `ATG4LLM_v1.4_arXiv.zip` with the required TeX sources and figure PDFs in the working directory.
 
 ## Attribution and scope
 

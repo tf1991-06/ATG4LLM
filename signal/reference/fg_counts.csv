@@ -1,0 +1,7 @@
+readout,subset,n,both,F_only,G_only,neither
+probe,all,6912,3296,11,8,3597
+probe,initial_correct,5012,2747,9,4,2252
+choice,all,2304,908,8,3,1385
+choice,initial_correct,1547,693,7,1,846
+full,all,2304,769,6,6,1523
+full,initial_correct,1288,528,5,1,754
