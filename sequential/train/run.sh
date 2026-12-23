@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local Linux CPU runner. It never dispatches a workflow or creates a VM.
+# Local Linux CPU runner.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -11,8 +11,7 @@ cp "$here"/*.py "$run/study/"
 cp "$root"/experiment/{engine,decode_cached,layers}.py "$run/study/"
 cp "$root"/experiment/bootstrap.py "$run/"
 cp "$root"/experiment/fast/{__init__.py,delta.c} "$run/fast/"
-cp "$root"/gcp/worker/{public_inputs.py,fetch_size.py,corpora.json,split.json} "$run/"
-cp "$root"/gcp/worker/{tri_geom,score_probes}.py "$run/study/"
+cp "$here"/inputs/{public_inputs.py,corpora.json,split.json} "$run/"
 export PYTHONPATH="$run/study:$run${PYTHONPATH:+:$PYTHONPATH}"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 CORES=8 MALLOC_ARENA_MAX=2
 export KMP_BLOCKTIME=0 OMP_WAIT_POLICY=PASSIVE RAYON_NUM_THREADS=1

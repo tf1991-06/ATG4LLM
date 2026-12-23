@@ -1,6 +1,6 @@
 # Seven replay targets for three sequential tasks
 
-Section 9 and Table 10 of the [paper](../paper/ATG4LLM.pdf) test whether a signed class margin and an answer-format margin work better with an eight-position triangle area (F) or the final-position gold logit (G). The readout used for the main comparison is a frozen classifier excluded from adaptation. Only the down projection of the MLP in each of 24 text blocks changes. This experiment uses Qwen3.5-0.8B and a single answer token. The earlier five-token SST-2 experiments and the optional multi-size GPU workflow have different protocols.
+Section 9 and Table 10 of the [paper](../paper/ATG4LLM.pdf) test whether a signed class margin and an answer-format margin work better with an eight-position triangle area (F) or the final-position gold logit (G). The readout used for the main comparison is a frozen classifier excluded from adaptation. Only the down projection of the MLP in each of 24 text blocks changes. This experiment uses Qwen3.5-0.8B and a single answer token. The earlier five-token SST-2 experiments use a different protocol.
 
 ## Reproduction options
 
@@ -13,7 +13,7 @@ Run the following commands from the repository root. See the linked guides for d
 | Test the exact training code on synthetic activations | `bash sequential/train/run.sh test` | [CPU runner](train/) |
 | Rebuild public inputs and refit every condition | `bash sequential/train/run.sh fit` | [CPU runner](train/) |
 
-The statistical analysis works independently of the model and the training code. The standalone example exposes the F/G algorithm with an interchangeable decoder callback. The complete CPU runner uses the study code in [train](train/). It runs locally and uses the existing input loader in the repository. It does not dispatch a cloud job. Training downloads the third-party inputs separately. The repository contains no raw passages, activation caches or fitted weights from this study.
+The statistical analysis works independently of the model and the training code. The standalone example exposes the F/G algorithm with an interchangeable decoder callback. The complete CPU runner uses the study code in [train](train/). It runs locally and reconstructs the inputs from the [pinned splits](train/inputs/split.json). Training downloads the third-party inputs separately. The repository contains no raw passages, activation caches or fitted weights from this study.
 
 ## Design and interpretation
 

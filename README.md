@@ -24,12 +24,6 @@ F and G agreed on correctness in every one of 2,304 later-task decisions under e
 
 [Study protocol and results](sequential/) · [CPU training](sequential/train/) · [Offline statistical check](sequential/analysis/) · [Update equations in code](sequential/method/)
 
-## Run the separate continual-learning comparison on Google Cloud
-
-[Setup in Japanese](gcp/README.ja.md) · [GitHub Actions](https://github.com/tf1991-06/ATG4LLM/actions/workflows/atg-gcp.yml)
-
-The optional GPU workflow compares five retention targets on four Qwen3.5 sizes. It updates the MLP down projection in every text block without backpropagation. Ordinary pushes run offline tests only. After keyless setup, the owner can confirm one billable VM through manual dispatch or an opt-in, single-file request on main. Raw results stay in a private Cloud Storage bucket. This follow-up is separate from the reference results below.
-
 ## What changed in v1.2
 
 I held the selected columns fixed in Qwen3.5-0.8B and compared two ways to weight the same 64 protection passages. Adding the Gram half-perimeter to the log participation rule reduced mean next-token loss on two sets of windows. Both versions had higher loss than the unadapted model. The intervals for the share of originally correct predictions retained include zero in both panels.

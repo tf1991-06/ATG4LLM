@@ -1,9 +1,40 @@
-"""Recreate the exact prompts on a fresh machine without sending any corpus rows."""
-import os,sys,json,hashlib,zipfile,time,subprocess,unicodedata
+"""Reconstruct and verify the public inputs for the local sequential study."""
+import hashlib
+import json
+import os
+import subprocess
+import unicodedata
+import zipfile
 from pathlib import Path
+
 import duckdb
 from tokenizers import Tokenizer
-from fetch_size import get
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def get(url, path, expected):
+    if not path.exists():
+        tmp = path.with_name(path.name + ".download")
+        subprocess.run(
+            ["curl", "-q", "--proto", "=https", "--proto-redir", "=https",
+             "--fail", "--location", "--silent", "--show-error",
+             "--retry", "3", "--retry-max-time", "600", "--connect-timeout", "30",
+             "--speed-time", "90", "--speed-limit", "1024", "--max-time", "900",
+             "--output", str(tmp), url],
+            check=True,
+            timeout=1200,
+        )
+        if digest(tmp) != expected:
+            raise ValueError("SHA256 mismatch: " + str(path))
+        tmp.replace(path)
+    elif digest(path) != expected:
+        raise ValueError("SHA256 mismatch: " + str(path))
+
+
 def main():
     folder=Path(os.getenv('ATG_DATA','public_data'))
     folder.mkdir(parents=True,exist_ok=True)

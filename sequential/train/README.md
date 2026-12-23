@@ -1,6 +1,6 @@
 # Refit the seven retention conditions on a CPU
 
-Run these commands from the root of a complete checkout. Use Python 3.12 on Linux x86-64 with AVX2, FMA, GCC, OpenMP and curl. Use a disk-backed workspace with several GB free for the checkpoint, teacher caches and outputs. This is a local job. It uses the input loader and split indices in `gcp/worker/` without calling a cloud API.
+Run these commands from the root of a complete checkout. Use Python 3.12 on Linux x86-64 with AVX2, FMA, GCC, OpenMP and curl. Use a disk-backed workspace with several GB free for the checkpoint, teacher caches and outputs. The local runner uses the [input loader](inputs/public_inputs.py) and [split indices](inputs/split.json) included here.
 
 ```bash
 python -m venv .venv
@@ -12,11 +12,11 @@ export TMPDIR="$HOME/atg-runs"
 bash sequential/train/run.sh fit
 ```
 
-Each invocation creates a fresh working directory and prints its path. Keep the output directory if you need the generated weights and arrays. The runner copies the CPU kernels from `experiment/`, the shared classifier and geometry code from `gcp/worker/`, and the study scripts from this directory.
+Each invocation creates a fresh working directory and prints its path. Keep the output directory if you need the generated weights and arrays. The runner copies the CPU kernels from `experiment/` and the study scripts, classifier, geometry code and input definitions from this directory.
 
 - `test` runs synthetic checks of the target encoding, legal-vocabulary masks, Jacobians, correction constraints and class swap. No checkpoint or network connection is required.
 - `prepare` also compiles the recurrence kernel, retrieves and verifies the Qwen3.5-0.8B checkpoint and public corpora, rebuilds 1,680 balanced classification prompts and 128 WikiText inputs, and checks their joint digest. It stops before fitting.
-- `fit` includes both checks and runs the full study. For cached inputs, set `ATG_MODEL` to the directory with the five verified files from `experiment/bootstrap.py` and `ATG_DATA` to a directory with the six files used by `gcp/worker/public_inputs.py`. Missing corpus files are downloaded. A configured checkpoint directory must already be complete. The scripts require ordinary Python assertions to be enabled.
+- `fit` includes both checks and runs the full study. For cached inputs, set `ATG_MODEL` to the directory with the five verified files from `experiment/bootstrap.py` and `ATG_DATA` to a directory with the six files used by `sequential/train/inputs/public_inputs.py`. Missing corpus files are downloaded. A configured checkpoint directory must already be complete. The scripts require ordinary Python assertions to be enabled.
 
 ## Reproduction stages
 
